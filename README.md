@@ -15,8 +15,8 @@
 ## What is logit-encode?
 
 `logit-encode` encodes categorical features with values from a logit
-(logistic regression) model of a binary outcome. Each category is replaced
-by one of:
+(logistic regression) model of a binary or multiclass outcome. Each
+category is replaced by one of:
 
 * its **log odds**: the average log odds of the outcome for rows in that
   category,
@@ -25,9 +25,9 @@ by one of:
 * its **marginal effect**: the average change in the probability of the
   outcome from moving a row from the reference category to that category.
 
-The logit model can be fit separately for each column (`model =
-'univariate'`) or with every column at once (`model = 'joint'`), so that
-each column's values are adjusted for the others. Either
+The logit model can be fit with every column at once (`model = 'joint'`,
+the default), so that each column's values are adjusted for the others, or
+separately for each column (`model = 'univariate'`). Either
 [scikit-learn](https://scikit-learn.org) or
 [statsmodels](https://www.statsmodels.org) can fit it.
 
@@ -48,6 +48,13 @@ each column's values are adjusted for the others. Either
   categories with few rows toward the reference category.
 * **Interpretable values.** The encodings are quantities that analysts
   already report from logit models.
+* **Multiclass outcomes.** An outcome with K classes gets K - 1 columns per
+  categorical column, one for each class against the most frequent class.
+* **Uncertainty columns.** `return_uncertainty = True` adds each value's
+  standard error and each category's number of training rows, so a model
+  can discount rare categories.
+* **Interactions.** `interactions = [('state', 'county')]` encodes
+  combinations of columns as columns of their own.
 * **Fast.** The model is fit on the distinct combinations of categories
   and outcome, weighted by their counts, which gives the same estimates as
   fitting on every row.
@@ -92,7 +99,7 @@ new = encoder.transform(pd.DataFrame({'color': ['red'], 'size': ['XL']}))
 
 # Or use it in a pipeline.
 pipeline = make_pipeline(
-    LogitEncoder(encoding = 'marginal_effect', model = 'joint'),
+    LogitEncoder(encoding = 'marginal_effect', return_uncertainty = True),
     LogisticRegression())
 scores = cross_val_score(pipeline, X, y, scoring = 'roc_auc')
 ```
@@ -114,6 +121,27 @@ Contributors are always welcome. Feel free to grab an [issue](https://www.github
   [`TargetEncoder`](https://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.TargetEncoder.html)
   cross-fits shrunken category means, as `LogitEncoder` cross-fits logit
   models.
+
+## Citation
+
+If you use `logit-encode` in your work, please cite it. GitHub's "Cite this
+repository" button uses the same information, from
+[`CITATION.cff`](https://github.com/WithPrecedent/logit-encode/blob/main/CITATION.cff).
+
+> Yung, Corey Rayburn. 2026. *logit-encode: Encoding Categorical Features
+> with Logit Models* (version 0.1.0). Computer software.
+> https://github.com/WithPrecedent/logit-encode.
+
+```bibtex
+@software{yung_logit_encode_2026,
+  author = {Yung, Corey Rayburn},
+  title = {{logit-encode}: Encoding Categorical Features with Logit Models},
+  year = {2026},
+  version = {0.1.0},
+  license = {Apache-2.0},
+  url = {https://github.com/WithPrecedent/logit-encode}
+}
+```
 
 ## Acknowledgments
 

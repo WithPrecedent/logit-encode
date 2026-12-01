@@ -14,16 +14,16 @@ the way sklearn validates them, and the encoders pass
 Contents:
     BaseEncoder: base class with the parameters and fitting logic that every
         encoder shares.
+    OutputColumn: one column of an encoder's output and where it comes from.
     SupervisedTransformerMixin: mixin for encoders that need an outcome to
         fit and that transform training data with it.
-    binary_target_tags: marks an encoder's sklearn tags as accepting only a
-        binary outcome.
 
 """
 
 from __future__ import annotations
 
 import abc
+import dataclasses
 import numbers
 from typing import Any, cast
 
@@ -31,7 +31,7 @@ import numpy as np
 import pandas as pd
 from scipy import sparse
 from sklearn.base import BaseEstimator, TransformerMixin
-from sklearn.utils._tags import ClassifierTags, Tags
+from sklearn.utils._tags import Tags
 from sklearn.utils.validation import (
     _check_feature_names_in,
     check_is_fitted,
@@ -41,6 +41,27 @@ from sklearn.utils.validation import (
 _HANDLE_OPTIONS: tuple[str, ...] = ('error', 'return_nan', 'value')
 # Inputs are tables, and a one-column target may arrive as a table.
 _TABLE_DIMENSIONS: int = 2
+
+
+@dataclasses.dataclass(frozen = True)
+class OutputColumn:
+    """One column of an encoder's output and where it comes from.
+
+    Args:
+        label: the column's label in the transformed DataFrame.
+        sources: labels of the input columns it is made from (more than one
+            for a column made from a combination of columns).
+        suffix: text added after the input columns' names in
+            `get_feature_names_out`, such as '_se'.
+        encoded: whether the encoder makes the column (rather than passing
+            an input column through).
+
+    """
+
+    label: Any
+    sources: tuple[Any, ...]
+    suffix: str = ''
+    encoded: bool = True
 
 
 class BaseEncoder(BaseEstimator, abc.ABC):
@@ -119,6 +140,25 @@ class BaseEncoder(BaseEstimator, abc.ABC):
 
         """
 
+    def _output_columns(self) -> list[OutputColumn]:
+        """Returns the columns of the encoder's output, in order.
+
+        Encoders that make more than one column from an input column (or a
+        column from several input columns) override this. By default, each
+        input column gives one output column with the same label.
+
+        Returns:
+            The output columns.
+
+        """
+        encoded = set(self.cols_)
+        return [
+            OutputColumn(
+                label = column,
+                sources = (column,),
+                encoded = column in encoded)
+            for column in self._columns]
+
     """ Public Methods """
 
     def fit(self, X: Any, y: Any = None, **fit_params: Any) -> BaseEncoder:
@@ -143,12 +183,14 @@ class BaseEncoder(BaseEstimator, abc.ABC):
         self.cols_ = self._select_columns(X_frame)
         self._check_missing(X_frame)
         self._fit(X_frame, y_series)
+        self._output_spec = self._output_columns()
         self.invariant_cols_: list[Any] = []
         if self.drop_invariant:
             encoded = self._encode(X_frame.copy())
             self.invariant_cols_ = [
-                col for col in self.cols_
-                if len(pd.unique(encoded[col])) <= 1]
+                column.label for column in self._output_spec
+                if column.encoded
+                and len(pd.unique(encoded[column.label])) <= 1]
         return self
 
     def get_feature_names_out(
@@ -166,11 +208,15 @@ class BaseEncoder(BaseEstimator, abc.ABC):
 
         """
         check_is_fitted(self, 'cols_')
-        names = _check_feature_names_in(self, input_features)
+        names = dict(zip(
+            self._columns,
+            _check_feature_names_in(self, input_features),
+            strict = True))
         dropped = set(self.invariant_cols_)
         return np.asarray(
-            [name for name, column in zip(names, self._columns, strict = True)
-             if column not in dropped],
+            ['|'.join(str(names[source]) for source in column.sources)
+             + column.suffix
+             for column in self._output_spec if column.label not in dropped],
             dtype = object)
 
     """ Private Methods """
@@ -471,7 +517,7 @@ class SupervisedTransformerMixin(TransformerMixin):
                 encoder._validate_target(y),
                 X_frame)
         encoder._check_missing(X_frame)
-        if encoder.cols_:
+        if any(column.encoded for column in encoder._output_spec):
             X_frame = encoder._encode(X_frame, y_series)
         return encoder._finish(
             X_frame,
@@ -494,21 +540,3 @@ class SupervisedTransformerMixin(TransformerMixin):
         if tags.transformer_tags is not None:
             tags.transformer_tags.preserves_dtype = []
         return tags
-
-
-def binary_target_tags(tags: Tags) -> Tags:
-    """Marks an encoder's tags as accepting only a binary outcome.
-
-    sklearn has no tag for a transformer that needs a binary outcome, but its
-    checks read `classifier_tags.multi_class` to decide whether to pass a
-    binary outcome, so that tag is set.
-
-    Args:
-        tags: the encoder's sklearn tags.
-
-    Returns:
-        The tags, changed in place.
-
-    """
-    tags.classifier_tags = ClassifierTags(multi_class = False)
-    return tags

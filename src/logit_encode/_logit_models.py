@@ -6,6 +6,13 @@ logit model's likelihood is a sum over rows, this gives the same estimates as
 fitting on the raw rows, but it is far faster when the categories repeat
 (which is the point of encoding them).
 
+An outcome with K classes is modeled with K - 1 baseline-category logits,
+one for each class against a reference class. Each is fit as a binary logit
+on the rows with that class or the reference class (Begg and Gray, 1984),
+which estimates the same coefficients as a multinomial logit and lets both
+backends fit every model the same way. With two classes, this is the usual
+binary logit.
+
 Contents:
     ENCODINGS: the encodings that a fitted model can produce.
     MODELS: the ways the categorical columns can enter the logit model.
@@ -13,12 +20,13 @@ Contents:
     REFERENCES: the ways a column's reference level can be chosen.
     AggregatedData: distinct rows of category codes and outcomes, with counts.
     DummyDesign: dummy-coded design matrix for aggregated category codes.
-    LogitEncodings: per-column mappings from category codes to encoded values.
+    ColumnEncoding: one column's encoded values, errors, and counts.
+    LogitEncodings: the encodings of every column.
     aggregate: collapses category codes and outcomes into weighted rows.
     build_design: dummy-codes aggregated category codes.
-    fit_logit: fits a (penalized) logit model with sklearn or statsmodels.
-    compute_encodings: turns a fitted logit model into encoded values.
-    fit_encodings: fits the logit model(s) and returns the encodings.
+    fit_logit: fits a (penalized) binary logit with sklearn or statsmodels.
+    compute_encodings: turns fitted logit models into encoded values.
+    fit_encodings: fits the logit models and returns the encodings.
 
 """
 
@@ -61,7 +69,7 @@ class AggregatedData:
     Args:
         codes: integer category codes, one row per distinct combination of
             codes and outcome, one column per categorical column.
-        target: binary (0 or 1) outcome of each distinct row.
+        target: outcome class index (0 to K - 1) of each distinct row.
         weights: number of raw rows that each distinct row stands for.
 
     """
@@ -69,18 +77,6 @@ class AggregatedData:
     codes: np.ndarray
     target: np.ndarray
     weights: np.ndarray
-
-    """ Properties """
-
-    @property
-    def total(self) -> float:
-        """Returns the number of raw rows that the data stands for.
-
-        Returns:
-            The sum of `weights`.
-
-        """
-        return float(self.weights.sum())
 
 
 @dataclasses.dataclass
@@ -105,23 +101,60 @@ class DummyDesign:
 
 
 @dataclasses.dataclass
-class LogitEncodings:
-    """Per-column mappings from category codes to encoded values.
+class _FittedLogit:
+    """One fitted binary logit: a class against the reference class.
 
     Args:
-        mappings: for each categorical column, a series whose index is the
-            category codes seen in fitting and whose values are the encoded
-            values.
-        priors: for each categorical column, the encoded value for a category
-            the model did not see: the average encoded value over the rows
-            used in fitting.
-        n_iter: largest number of solver iterations that any of the models
-            used.
+        intercept: fitted intercept.
+        coefficients: fitted dummy coefficients.
+        n_iter: number of solver iterations.
+        curvature: for the intercept and each dummy, the sum over the
+            model's rows of `weight * p * (1 - p)`, the diagonal of the log
+            likelihood's information matrix (used for standard errors).
 
     """
 
-    mappings: list[pd.Series]
-    priors: list[float]
+    intercept: float
+    coefficients: np.ndarray
+    n_iter: int
+    curvature: np.ndarray
+
+
+@dataclasses.dataclass
+class ColumnEncoding:
+    """One column's encoded values, standard errors, and counts.
+
+    Args:
+        estimates: encoded values, indexed by category code, with one column
+            per modeled class (every class but the reference class).
+        errors: standard errors of `estimates`, or None if they were not
+            computed.
+        counts: number of rows with each category code.
+        prior: for each modeled class, the encoded value for a category the
+            model did not see: the average encoded value over the rows.
+        prior_error: for each modeled class, the standard error of the
+            encoded value of a category with no rows, or None.
+
+    """
+
+    estimates: pd.DataFrame
+    errors: pd.DataFrame | None
+    counts: pd.Series
+    prior: np.ndarray
+    prior_error: np.ndarray | None
+
+
+@dataclasses.dataclass
+class LogitEncodings:
+    """The encodings of every column.
+
+    Args:
+        columns: the encoding of each categorical column.
+        n_iter: largest number of solver iterations that any model used.
+
+    """
+
+    columns: list[ColumnEncoding]
     n_iter: int = 0
 
 
@@ -134,7 +167,7 @@ def aggregate(codes: np.ndarray, target: np.ndarray) -> AggregatedData:
     Args:
         codes: integer category codes with one row per observation and one
             column per categorical column.
-        target: binary (0 or 1) outcome of each observation.
+        target: outcome class index of each observation.
 
     Returns:
         The distinct rows of `codes` and `target`, with their counts.
@@ -200,7 +233,10 @@ def build_design(data: AggregatedData, reference: Reference) -> DummyDesign:
         positions.append(column_positions)
         dummy_columns.append(columns)
         offset += n_dummies
-    matrix = sparse.hstack(blocks, format = 'csr')
+    if blocks:
+        matrix = sparse.hstack(blocks, format = 'csr')
+    else:
+        matrix = sparse.csr_matrix((n_rows, 0))
     return DummyDesign(
         matrix = matrix,
         levels = levels,
@@ -210,13 +246,14 @@ def build_design(data: AggregatedData, reference: Reference) -> DummyDesign:
 
 def fit_logit(
     *,
-    design: DummyDesign,
-    data: AggregatedData,
+    matrix: sparse.csr_matrix,
+    target: np.ndarray,
+    weights: np.ndarray,
     backend: Backend,
     C: float | None,
     l1_ratio: float,
     max_iter: int) -> tuple[float, np.ndarray, int]:
-    """Fits a (penalized) logit model with sklearn or statsmodels.
+    """Fits a (penalized) binary logit with sklearn or statsmodels.
 
     Both backends minimize the same objective, so they give the same
     estimates up to the solvers' tolerances: the summed log loss plus
@@ -225,8 +262,9 @@ def fit_logit(
     The intercept is never penalized.
 
     Args:
-        design: dummy-coded design matrix.
-        data: aggregated outcomes and weights that match `design`.
+        matrix: dummy-coded design matrix.
+        target: binary (0 or 1) outcome of each row of `matrix`.
+        weights: frequency weight of each row of `matrix`.
         backend: 'sklearn' (`sklearn.linear_model.LogisticRegression`) or
             'statsmodels' (`statsmodels.api.GLM` with a binomial family and
             logit link, which is the same model as `statsmodels.api.Logit`
@@ -241,130 +279,170 @@ def fit_logit(
 
     Returns:
         The intercept, the dummy coefficients (in the order of the columns of
-        `design.matrix`), and the number of solver iterations. statsmodels'
-        elastic net does not report its iterations, so `max_iter` is
-        returned for it.
+        `matrix`), and the number of solver iterations. statsmodels' elastic
+        net does not report its iterations, so `max_iter` is returned for
+        it.
 
     """
-    if design.matrix.shape[1] == 0:
-        intercept = _logit(_weighted_mean(data.target, data.weights))
+    if backend not in BACKENDS:
+        raise ValueError(
+            f'backend must be one of {BACKENDS}, not {backend!r}')
+    if matrix.shape[1] == 0:
+        intercept = _logit(float(_weighted_mean(target, weights)))
         return intercept, np.zeros(0), 1
-    if backend == 'sklearn':
-        return _fit_sklearn(
-            design = design,
-            data = data,
-            C = C,
-            l1_ratio = l1_ratio,
-            max_iter = max_iter)
-    if backend == 'statsmodels':
-        return _fit_statsmodels(
-            design = design,
-            data = data,
-            C = C,
-            l1_ratio = l1_ratio,
-            max_iter = max_iter)
-    raise ValueError(f'backend must be one of {BACKENDS}, not {backend!r}')
+    fit = _fit_sklearn if backend == 'sklearn' else _fit_statsmodels
+    return fit(
+        matrix = matrix,
+        target = target,
+        weights = weights,
+        C = C,
+        l1_ratio = l1_ratio,
+        max_iter = max_iter)
 
 
 def compute_encodings(
     *,
     design: DummyDesign,
     data: AggregatedData,
-    intercept: float,
-    coefficients: np.ndarray,
-    encoding: Encoding) -> LogitEncodings:
-    """Turns a fitted logit model into encoded values for every level.
+    fits: list[_FittedLogit],
+    encoding: Encoding,
+    ridge: float,
+    uncertainty: bool) -> list[ColumnEncoding]:
+    """Turns fitted logit models into encoded values for every level.
 
-    For a column j and level l, with b(l) the level's coefficient (0 for the
-    reference level) and base(i) the linear predictor for row i without
-    column j's contribution:
+    With one fitted model per modeled class k, for a column j and level l,
+    with b(k, l) the level's coefficient (0 for the reference level) and
+    base(k, i) the linear predictor of class k for row i without column j's
+    contribution:
 
-    * 'coefficient' is b(l), the log odds ratio of level l against the
-      reference level.
-    * 'log_odds' is b(l) plus the average of base(i): the average log odds of
-      the outcome when column j is set to level l. In a univariate model,
-      this is the intercept plus b(l).
+    * 'coefficient' is b(k, l), the log odds ratio of class k (against the
+      reference class) for level l against the reference level.
+    * 'log_odds' is b(k, l) plus the average of base(k, i): the average log
+      odds of class k (against the reference class) when column j is set to
+      level l. In a univariate model, it is the intercept plus b(k, l).
     * 'marginal_effect' is the average over rows of
-      P(y = 1 | base(i) + b(l)) - P(y = 1 | base(i)): the average discrete
-      change in the probability of the outcome from moving column j from the
-      reference level to level l, holding the other columns as observed.
+      P(class k | base(i) + b(l)) - P(class k | base(i)): the average
+      discrete change in the probability of class k from moving column j
+      from the reference level to level l, holding the other columns as
+      observed. The probabilities come from all of the classes' predictors
+      together, so they are multinomial probabilities.
+
+    The standard errors come from the inverse of each model's penalized
+    information matrix. For a univariate model, this has a closed form,
+    since every dummy only shares rows with the intercept. For a joint
+    model, the information that dummies of different columns share is
+    ignored, which is an approximation. The L1 part of an elastic net
+    penalty is also ignored. The marginal effects' errors use the delta
+    method.
 
     Args:
-        design: dummy-coded design matrix used to fit the model.
-        data: aggregated data used to fit the model.
-        intercept: fitted intercept.
-        coefficients: fitted dummy coefficients.
+        design: dummy-coded design matrix used to fit the models.
+        data: aggregated data used to fit the models.
+        fits: the fitted model of each modeled class.
         encoding: one of `ENCODINGS`.
+        ridge: the L2 penalty on each coefficient, `(1 - l1_ratio) / C`.
+        uncertainty: whether to compute standard errors.
 
     Raises:
         ValueError: if `encoding` is not one of `ENCODINGS`.
 
     Returns:
-        The encodings for every categorical column.
+        The encoding of every categorical column.
 
     """
     if encoding not in ENCODINGS:
         raise ValueError(
             f'encoding must be one of {ENCODINGS}, not {encoding!r}')
-    predictor = intercept + design.matrix @ coefficients
-    mappings: list[pd.Series] = []
-    priors: list[float] = []
+    predictors = np.column_stack(
+        [fit.intercept + design.matrix @ fit.coefficients for fit in fits])
+    columns = []
     for column, column_levels in enumerate(design.levels):
-        level_coefficients = _level_coefficients(
-            coefficients = coefficients,
-            dummy_columns = design.dummy_columns[column])
         positions = design.positions[column]
-        base = predictor - level_coefficients[positions]
+        dummy_columns = design.dummy_columns[column]
+        # A last, virtual level with no rows and a coefficient of 0 gives
+        # the standard error of a category that the model did not see.
+        coefficients = np.column_stack([
+            np.append(_level_values(fit.coefficients, dummy_columns), 0.0)
+            for fit in fits])
+        base = predictors - coefficients[positions]
         if encoding == 'coefficient':
-            values = level_coefficients
+            values = coefficients
         elif encoding == 'log_odds':
-            values = level_coefficients + _weighted_mean(base, data.weights)
+            values = coefficients + _weighted_mean(base, data.weights)
         else:
-            values = _marginal_effects(
+            values, gradients = _marginal_effects(
                 base = base,
                 weights = data.weights,
-                level_coefficients = level_coefficients)
-        level_weights = np.bincount(
+                coefficients = coefficients,
+                gradients = uncertainty)
+        errors = None
+        if uncertainty:
+            variances = np.column_stack([
+                _coefficient_variances(
+                    fit = fit,
+                    dummy_columns = dummy_columns,
+                    ridge = ridge,
+                    with_intercept = encoding == 'log_odds')
+                for fit in fits])
+            if encoding == 'marginal_effect':
+                variances = np.einsum(
+                    'lkj,lj->lk', gradients ** 2, variances)
+            errors = np.sqrt(variances)
+            errors[~np.isfinite(errors)] = np.nan
+        counts = np.bincount(
             positions,
             weights = data.weights,
             minlength = column_levels.size)
-        mappings.append(pd.Series(values, index = column_levels))
-        priors.append(_weighted_mean(values, level_weights))
-    return LogitEncodings(mappings = mappings, priors = priors)
+        frame = pd.DataFrame(values[:-1], index = column_levels)
+        columns.append(ColumnEncoding(
+            estimates = frame,
+            errors = (
+                None if errors is None
+                else pd.DataFrame(errors[:-1], index = column_levels)),
+            counts = pd.Series(counts, index = column_levels),
+            prior = np.array([
+                _weighted_mean(values[:-1, k], counts)
+                for k in range(len(fits))]),
+            prior_error = None if errors is None else errors[-1]))
+    return columns
 
 
 def fit_encodings(
     *,
     codes: np.ndarray,
     target: np.ndarray,
+    reference_class: int,
     encoding: Encoding,
     model: Model,
     backend: Backend,
     C: float | None,
     l1_ratio: float,
     reference: Reference,
-    max_iter: int) -> LogitEncodings:
-    """Fits the logit model(s) and returns the encodings they imply.
+    max_iter: int,
+    uncertainty: bool) -> LogitEncodings:
+    """Fits the logit models and returns the encodings they imply.
 
     Args:
         codes: integer category codes with one row per observation and one
             column per categorical column.
-        target: binary (0 or 1) outcome of each observation.
+        target: outcome class index (0 to K - 1) of each observation.
+        reference_class: index of the reference class.
         encoding: one of `ENCODINGS`.
-        model: 'univariate' (a separate logit model for each column) or
-            'joint' (one logit model with every column's dummies, so each
+        model: 'univariate' (separate logit models for each column) or
+            'joint' (logit models with every column's dummies, so each
             column's values are adjusted for the other columns).
         backend: one of `BACKENDS`.
         C: inverse strength of the penalty, or None for no penalty.
         l1_ratio: share of the penalty that is L1 rather than L2.
         reference: how to choose each column's reference level.
         max_iter: largest number of solver iterations.
+        uncertainty: whether to compute standard errors.
 
     Raises:
         ValueError: if `model` is not one of `MODELS`.
 
     Returns:
-        The encodings for every column of `codes`.
+        The encodings of every column of `codes`.
 
     """
     if model == 'joint':
@@ -373,43 +451,162 @@ def fit_encodings(
         column_sets = [[column] for column in range(codes.shape[1])]
     else:
         raise ValueError(f'model must be one of {MODELS}, not {model!r}')
-    mappings: list[pd.Series] = []
-    priors: list[float] = []
+    n_classes = int(max(int(target.max(initial = 0)), reference_class)) + 1
+    classes = [k for k in range(n_classes) if k != reference_class]
+    ridge = 0.0 if C is None else (1 - l1_ratio) / C
+    columns: list[ColumnEncoding] = []
     # With no columns to encode, the model is intercept-only, whose estimate
     # has a closed form that counts as one iteration.
     n_iter = 1
-    for columns in column_sets:
-        data = aggregate(codes = codes[:, columns], target = target)
+    for column_set in column_sets:
+        data = aggregate(codes = codes[:, column_set], target = target)
         design = build_design(data = data, reference = reference)
-        intercept, coefficients, model_iter = fit_logit(
+        fits = []
+        for k in classes:
+            rows = np.isin(data.target, [reference_class, k])
+            binary = (data.target[rows] == k).astype(np.int64)
+            matrix = design.matrix[rows]
+            intercept, coefficients, iterations = fit_logit(
+                matrix = matrix,
+                target = binary,
+                weights = data.weights[rows],
+                backend = backend,
+                C = C,
+                l1_ratio = l1_ratio,
+                max_iter = max_iter)
+            fits.append(_FittedLogit(
+                intercept = intercept,
+                coefficients = coefficients,
+                n_iter = iterations,
+                curvature = _curvature(
+                    matrix = matrix,
+                    weights = data.weights[rows],
+                    intercept = intercept,
+                    coefficients = coefficients)))
+            n_iter = max(n_iter, iterations)
+        columns.extend(compute_encodings(
             design = design,
             data = data,
-            backend = backend,
-            C = C,
-            l1_ratio = l1_ratio,
-            max_iter = max_iter)
-        encodings = compute_encodings(
-            design = design,
-            data = data,
-            intercept = intercept,
-            coefficients = coefficients,
-            encoding = encoding)
-        mappings.extend(encodings.mappings)
-        priors.extend(encodings.priors)
-        n_iter = max(n_iter, model_iter)
-    return LogitEncodings(
-        mappings = mappings,
-        priors = priors,
-        n_iter = n_iter)
+            fits = fits,
+            encoding = encoding,
+            ridge = ridge,
+            uncertainty = uncertainty))
+    return LogitEncodings(columns = columns, n_iter = n_iter)
 
 
 """ Private Functions """
 
 
+def _class_probabilities(predictors: np.ndarray) -> np.ndarray:
+    """Returns the probabilities of the modeled classes.
+
+    Args:
+        predictors: linear predictors of the modeled classes (against the
+            reference class) in the last axis.
+
+    Returns:
+        The probability of each modeled class: `expit` of the predictor with
+        one modeled class, and the softmax with the reference class's
+        predictor fixed at 0 with more.
+
+    """
+    if predictors.shape[-1] == 1:
+        probabilities: np.ndarray = expit(predictors)
+        return probabilities
+    largest = np.maximum(predictors.max(axis = -1, keepdims = True), 0.0)
+    exponents = np.exp(predictors - largest)
+    total = np.exp(-largest) + exponents.sum(axis = -1, keepdims = True)
+    return np.asarray(exponents / total)
+
+
+def _coefficient_variances(
+    fit: _FittedLogit,
+    dummy_columns: np.ndarray,
+    ridge: float,
+    with_intercept: bool) -> np.ndarray:
+    """Returns the variances of one column's coefficients in one model.
+
+    The information matrix is restricted to the intercept and this column's
+    dummies, holding the other columns' coefficients fixed. Since a column's
+    dummies never share rows, this is an "arrowhead" matrix, whose inverse
+    has a closed form. With `a` the intercept's information, `u` a dummy's
+    information (which it shares with the intercept), `d = u + ridge` the
+    dummy's penalized information, and `s = a - sum(u^2 / d)` over the
+    column's dummies:
+
+    * the variance of the dummy's coefficient is `1 / d + u^2 / (d^2 s)`,
+    * the variance of the intercept plus the coefficient is
+      `1 / d + (1 - u / d)^2 / s`, and
+    * the variance of the intercept is `1 / s`.
+
+    Args:
+        fit: the fitted model.
+        dummy_columns: the dummy column of each level of the column, or -1
+            for the reference level.
+        ridge: the L2 penalty on each coefficient.
+        with_intercept: whether to return the variances of the intercept
+            plus each coefficient (the log odds) rather than of the
+            coefficients alone.
+
+    Returns:
+        The variance of each level's value, plus a last value for a level
+        with no rows.
+
+    """
+    intercept_information = fit.curvature[0]
+    has_dummy = dummy_columns >= 0
+    shared = fit.curvature[1:][dummy_columns[has_dummy]]
+    penalized = shared + ridge
+    with np.errstate(divide = 'ignore', invalid = 'ignore'):
+        ratio = np.where(penalized > 0, shared / penalized, 0.0)
+        schur = intercept_information - np.sum(shared * ratio)
+        level_shared = np.zeros(dummy_columns.size + 1)
+        level_penalized = np.full(dummy_columns.size + 1, ridge)
+        level_shared[:-1][has_dummy] = shared
+        level_penalized[:-1][has_dummy] = penalized
+        is_reference = np.append(~has_dummy, False)
+        inverse = 1 / level_penalized
+        if with_intercept:
+            variances = (
+                inverse + (1 - level_shared * inverse) ** 2 / schur)
+            variances[is_reference] = 1 / schur
+        else:
+            variances = inverse + level_shared ** 2 * inverse ** 2 / schur
+            variances[is_reference] = 0.0
+    result: np.ndarray = variances
+    return result
+
+
+def _curvature(
+    *,
+    matrix: sparse.csr_matrix,
+    weights: np.ndarray,
+    intercept: float,
+    coefficients: np.ndarray) -> np.ndarray:
+    """Returns the diagonal of a fitted logit's information matrix.
+
+    Args:
+        matrix: dummy-coded design matrix of the model's rows.
+        weights: frequency weight of each row.
+        intercept: fitted intercept.
+        coefficients: fitted dummy coefficients.
+
+    Returns:
+        The sum of `weight * p * (1 - p)` over all rows (for the intercept)
+        and over the rows of each dummy.
+
+    """
+    probabilities = expit(intercept + matrix @ coefficients)
+    information = weights * probabilities * (1 - probabilities)
+    return np.concatenate(
+        [[information.sum()], matrix.T @ information])
+
+
 def _fit_sklearn(
     *,
-    design: DummyDesign,
-    data: AggregatedData,
+    matrix: sparse.csr_matrix,
+    target: np.ndarray,
+    weights: np.ndarray,
     C: float | None,
     l1_ratio: float,
     max_iter: int) -> tuple[float, np.ndarray, int]:
@@ -422,8 +619,9 @@ def _fit_sklearn(
     `C` is multiplied by it, which leaves the objective unchanged.
 
     Args:
-        design: dummy-coded design matrix.
-        data: aggregated outcomes and weights that match `design`.
+        matrix: dummy-coded design matrix.
+        target: binary outcome of each row.
+        weights: frequency weight of each row.
         C: inverse strength of the penalty, or None for no penalty.
         l1_ratio: share of the penalty that is L1 rather than L2.
         max_iter: largest number of solver iterations.
@@ -433,7 +631,7 @@ def _fit_sklearn(
         iterations.
 
     """
-    scale = float(data.weights.max())
+    scale = float(weights.max())
     solver = 'lbfgs' if l1_ratio == 0 or C is None else 'saga'
     estimator = LogisticRegression(
         C = np.inf if C is None else C * scale,
@@ -445,10 +643,7 @@ def _fit_sklearn(
         # An unpenalized model of a level that has only one outcome does not
         # converge, since its coefficient grows without bound.
         warnings.simplefilter('ignore', category = ConvergenceWarning)
-        estimator.fit(
-            design.matrix,
-            data.target,
-            sample_weight = data.weights / scale)
+        estimator.fit(matrix, target, sample_weight = weights / scale)
     return (
         float(estimator.intercept_[0]),
         estimator.coef_[0].copy(),
@@ -457,8 +652,9 @@ def _fit_sklearn(
 
 def _fit_statsmodels(
     *,
-    design: DummyDesign,
-    data: AggregatedData,
+    matrix: sparse.csr_matrix,
+    target: np.ndarray,
+    weights: np.ndarray,
     C: float | None,
     l1_ratio: float,
     max_iter: int) -> tuple[float, np.ndarray, int]:
@@ -470,8 +666,9 @@ def _fit_statsmodels(
     sklearn's objective.
 
     Args:
-        design: dummy-coded design matrix.
-        data: aggregated outcomes and weights that match `design`.
+        matrix: dummy-coded design matrix.
+        target: binary outcome of each row.
+        weights: frequency weight of each row.
         C: inverse strength of the penalty, or None for no penalty.
         l1_ratio: share of the penalty that is L1 rather than L2.
         max_iter: largest number of solver iterations.
@@ -482,13 +679,12 @@ def _fit_statsmodels(
         them).
 
     """
-    exog = np.column_stack(
-        [np.ones(design.matrix.shape[0]), design.matrix.toarray()])
+    exog = np.column_stack([np.ones(matrix.shape[0]), matrix.toarray()])
     glm = sm.GLM(
-        data.target,
+        target,
         exog,
         family = sm.families.Binomial(),
-        freq_weights = data.weights)
+        freq_weights = weights)
     with warnings.catch_warnings():
         # Unpenalized models of levels that have only one outcome warn about
         # perfect separation, which the penalty is there to prevent.
@@ -510,7 +706,7 @@ def _fit_statsmodels(
     return float(params[0]), params[1:], max(n_iter, 1)
 
 
-def _level_coefficients(
+def _level_values(
     coefficients: np.ndarray,
     dummy_columns: np.ndarray) -> np.ndarray:
     """Returns the coefficient of every level of one column.
@@ -545,40 +741,54 @@ def _logit(probability: float) -> float:
 
 
 def _marginal_effects(
+    *,
     base: np.ndarray,
     weights: np.ndarray,
-    level_coefficients: np.ndarray) -> np.ndarray:
-    """Returns each level's average discrete change in probability.
+    coefficients: np.ndarray,
+    gradients: bool) -> tuple[np.ndarray, np.ndarray]:
+    """Returns each level's average discrete change in class probabilities.
 
-    The rows are handled in blocks so that the rows-by-levels matrix of
-    probabilities never holds more than `_MAX_BLOCK_CELLS` cells.
+    The rows are handled in blocks so that the arrays of probabilities never
+    hold more than `_MAX_BLOCK_CELLS` cells.
 
     Args:
-        base: linear predictor of each distinct row without the column's
-            contribution.
+        base: linear predictors of each distinct row (one column per modeled
+            class) without the column's contribution.
         weights: number of raw rows that each distinct row stands for.
-        level_coefficients: coefficient of each level of the column.
+        coefficients: coefficient of each level (rows) for each modeled
+            class (columns).
+        gradients: whether to also return the effects' derivatives with
+            respect to the coefficients, for the delta method.
 
     Returns:
-        For each level, the weighted average over rows of
-        `expit(base + coefficient) - expit(base)`.
+        The effects, with one row per level and one column per modeled
+        class, and their derivatives (levels by effect class by coefficient
+        class), which are empty if `gradients` is False.
 
     """
-    # Rows that share a base value contribute the same terms, so they are
+    # Rows that share base values contribute the same terms, so they are
     # combined first. In a univariate model, every row shares one value.
-    unique_base, inverse = np.unique(base, return_inverse = True)
-    unique_weights = np.bincount(inverse, weights = weights)
-    block_size = max(1, _MAX_BLOCK_CELLS // max(1, level_coefficients.size))
-    totals = np.zeros(level_coefficients.size)
-    for start in range(0, unique_base.size, block_size):
+    unique_base, inverse = np.unique(base, axis = 0, return_inverse = True)
+    unique_weights = np.bincount(inverse.ravel(), weights = weights)
+    n_levels, n_classes = coefficients.shape
+    cells = n_levels * n_classes * (n_classes if gradients else 1)
+    block_size = max(1, _MAX_BLOCK_CELLS // max(1, cells))
+    totals = np.zeros((n_levels, n_classes))
+    slopes = np.zeros((n_levels, n_classes, n_classes) if gradients else 0)
+    for start in range(0, unique_base.shape[0], block_size):
         block = unique_base[start:start + block_size]
         block_weights = unique_weights[start:start + block_size]
-        changes = (
-            expit(block[:, None] + level_coefficients[None, :])
-            - expit(block)[:, None])
-        totals += block_weights @ changes
-    effects: np.ndarray = totals / weights.sum()
-    return effects
+        shifted = _class_probabilities(
+            block[:, None, :] + coefficients[None, :, :])
+        current = _class_probabilities(block)
+        totals += np.einsum(
+            'r,rlk->lk', block_weights, shifted - current[:, None, :])
+        if gradients:
+            outer = shifted[..., :, None] * shifted[..., None, :]
+            diagonal = np.einsum('rlk,kj->rlkj', shifted, np.eye(n_classes))
+            slopes += np.einsum('r,rlkj->lkj', block_weights, diagonal - outer)
+    total_weight = weights.sum()
+    return totals / total_weight, slopes / total_weight
 
 
 def _reference_position(
@@ -604,12 +814,12 @@ def _reference_position(
     return int(np.argmax(counts))
 
 
-def _weighted_mean(values: np.ndarray, weights: np.ndarray) -> float:
-    """Returns the weighted mean of `values`.
+def _weighted_mean(values: np.ndarray, weights: np.ndarray) -> np.ndarray:
+    """Returns the weighted mean of `values` over its first axis.
 
     Args:
         values: values to average.
-        weights: weight of each value.
+        weights: weight of each value (or row of values).
 
     Returns:
         The weighted mean, or 0 if the weights sum to 0.
@@ -617,5 +827,6 @@ def _weighted_mean(values: np.ndarray, weights: np.ndarray) -> float:
     """
     total = weights.sum()
     if total == 0:
-        return 0.0
-    return float(np.dot(values, weights) / total)
+        return np.zeros(values.shape[1:])
+    mean: np.ndarray = np.tensordot(weights, values, axes = 1) / total
+    return mean

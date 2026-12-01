@@ -105,7 +105,9 @@ def first_seen_dummies(X: pd.DataFrame) -> pd.DataFrame:
      LogitEncoder(cols = 'all', cv = None),
      LogitEncoder(cols = 'all', model = 'joint', backend = 'statsmodels',
                   encoding = 'marginal_effect', cv = None),
-     LogitEncoder(cols = 'all', encoding = 'coefficient')],
+     LogitEncoder(cols = 'all', encoding = 'coefficient'),
+     LogitEncoder(cols = 'all', model = 'univariate', cv = None,
+                  return_uncertainty = True)],
     expected_failed_checks = lambda estimator: (
         {} if estimator.cv is None or estimator.cols is None
         else CROSS_FIT_XFAILS))
@@ -425,12 +427,224 @@ def test_invalid_parameters(params: dict, message: str) -> None:
         LogitEncoder(**params).fit(X, y)
 
 
-def test_outcome_must_be_binary() -> None:
-    """Outcomes with other than two values raise errors."""
+def test_outcome_needs_two_classes() -> None:
+    """An outcome with one class, or no outcome, raises an error."""
     X, y = make_data(n_rows = 100)
-    with pytest.raises(ValueError, match = 'binary outcome'):
-        LogitEncoder().fit(X, y.where(y == 0, np.arange(len(y)) % 3))
+    with pytest.raises(ValueError, match = 'at least two classes'):
+        LogitEncoder().fit(X, np.zeros(len(y)))
     with pytest.raises(ValueError, match = 'requires y'):
         LogitEncoder().fit(X)
     with pytest.raises(ValueError, match = 'missing values'):
         LogitEncoder().fit(X, y.where(y == 0))
+
+
+""" Defaults """
+
+
+def test_default_model_is_joint() -> None:
+    """The default model is one logit model with every column."""
+    assert LogitEncoder().model == 'joint'
+
+
+""" Multiclass Outcomes """
+
+
+def make_multiclass_data(
+    n_rows: int = 6000,
+    seed: int = 2) -> tuple[pd.DataFrame, pd.Series]:
+    """Makes data with a three-class outcome that depends on a color.
+
+    Args:
+        n_rows: number of rows.
+        seed: random seed.
+
+    Returns:
+        The features and an outcome with classes 'no', 'maybe', and 'yes'.
+
+    """
+    rng = np.random.default_rng(seed)
+    color = rng.choice(['red', 'green', 'blue', 'gold'], size = n_rows)
+    size = rng.choice(['small', 'large'], size = n_rows)
+    shares = {
+        'red': [0.5, 0.2, 0.3],
+        'green': [0.6, 0.3, 0.1],
+        'blue': [0.4, 0.4, 0.2],
+        'gold': [0.7, 0.1, 0.2]}
+    outcome = [
+        rng.choice(['no', 'maybe', 'yes'], p = shares[value])
+        for value in color]
+    X = pd.DataFrame({'color': color, 'size': size})
+    return X, pd.Series(outcome, name = 'y')
+
+
+def test_multiclass_columns_and_reference_class() -> None:
+    """Each column gets a column per class but the most frequent one."""
+    X, y = make_multiclass_data()
+    encoder = LogitEncoder(cv = None).fit(X, y)
+    assert encoder.reference_class_ == 'no'
+    assert list(encoder.modeled_classes_) == ['maybe', 'yes']
+    names = ['color_maybe', 'color_yes', 'size_maybe', 'size_yes']
+    assert list(encoder.get_feature_names_out()) == names
+    assert list(encoder.transform(X).columns) == names
+    assert list(encoder.mapping_['color'].columns) == ['maybe', 'yes']
+
+
+def test_multiclass_unpenalized_values_have_closed_forms() -> None:
+    """Without a penalty, a univariate model reproduces the class shares."""
+    X, y = make_multiclass_data()
+    shares = pd.crosstab(X['color'], y, normalize = 'index')
+    reference = X['color'].value_counts().idxmax()
+    modeled = ['maybe', 'yes']
+    expected = {
+        'log_odds': np.log(shares[modeled].div(shares['no'], axis = 0)),
+        'marginal_effect': shares[modeled] - shares.loc[reference, modeled]}
+    for encoding, values in expected.items():
+        encoder = LogitEncoder(
+            cols = ['color'],
+            encoding = encoding,
+            C = None,
+            cv = None).fit(X, y)
+        for level in values.index:
+            row = X.iloc[[0]].assign(color = level)
+            encoded = encoder.transform(row)
+            np.testing.assert_allclose(
+                encoded[['color_maybe', 'color_yes']].to_numpy()[0],
+                values.loc[level].to_numpy(),
+                atol = 1e-4)
+
+
+def test_multiclass_backends_agree() -> None:
+    """sklearn and statsmodels give the same multiclass encodings."""
+    X, y = make_multiclass_data(n_rows = 2000)
+    encoded = [
+        LogitEncoder(backend = backend, cv = None, max_iter = 5000)
+        .fit(X, y).transform(X)
+        for backend in ('sklearn', 'statsmodels')]
+    pd.testing.assert_frame_equal(*encoded, atol = 2e-3, rtol = 0)
+
+
+def test_multiclass_cross_fitting_and_pipeline() -> None:
+    """A multiclass encoder cross-fits and works in a pipeline."""
+    X, y = make_multiclass_data(n_rows = 2000)
+    encoder = LogitEncoder(random_state = 0)
+    crossed = encoder.fit_transform(X, y)
+    assert not np.allclose(crossed, encoder.transform(X))
+    pipeline = make_pipeline(LogitEncoder(), LogisticRegression())
+    assert cross_val_score(pipeline, X, y, cv = 3).mean() > 0.4
+
+
+""" Uncertainty """
+
+
+def test_uncertainty_columns_and_counts() -> None:
+    """Uncertainty adds standard error and count columns."""
+    X, y = make_data()
+    encoder = LogitEncoder(
+        cols = ['color', 'size'],
+        return_uncertainty = True,
+        cv = None).fit(X, y)
+    names = [
+        'color', 'color_se', 'color_count',
+        'size', 'size_se', 'size_count', 'noise']
+    assert list(encoder.get_feature_names_out()) == names
+    encoded = encoder.transform(X)
+    counts = X['color'].map(X['color'].value_counts())
+    np.testing.assert_array_equal(encoded['color_count'], counts)
+    assert (encoded['color_se'] > 0).all()
+    new = X.iloc[[0]].assign(color = 'purple')
+    unknown = encoder.transform(new)
+    assert unknown['color_count'].iloc[0] == 0
+    assert unknown['color_se'].iloc[0] > encoded['color_se'].max()
+
+
+@pytest.mark.parametrize('encoding', ['coefficient', 'log_odds'])
+def test_univariate_errors_match_statsmodels(encoding: str) -> None:
+    """Unpenalized univariate errors equal statsmodels' standard errors."""
+    X, y = make_data()
+    encoder = LogitEncoder(
+        cols = ['color'],
+        model = 'univariate',
+        encoding = encoding,
+        reference = 'first',
+        C = None,
+        cv = None,
+        return_uncertainty = True).fit(X, y)
+    exog = sm.add_constant(first_seen_dummies(X[['color']]))
+    covariance = sm.Logit(y, exog).fit(disp = 0).cov_params()
+    for level in X['color'].unique():
+        row = X.iloc[[0]].assign(color = level)
+        error = encoder.transform(row)['color_se'].iloc[0]
+        name = f'color_{level}'
+        terms = [name] if name in exog.columns else []
+        if encoding == 'log_odds':
+            terms = ['const', *terms]
+        expected = (
+            np.sqrt(covariance.loc[terms, terms].to_numpy().sum())
+            if terms else 0.0)
+        assert error == pytest.approx(expected, rel = 1e-3, abs = 1e-6)
+
+
+def test_marginal_effect_errors_are_finite() -> None:
+    """Marginal effects get finite, non-negative standard errors."""
+    X, y = make_multiclass_data(n_rows = 2000)
+    encoded = LogitEncoder(
+        encoding = 'marginal_effect',
+        return_uncertainty = True,
+        cv = None).fit(X, y).transform(X)
+    errors = encoded.filter(like = '_se').to_numpy()
+    assert np.isfinite(errors).all()
+    assert (errors >= 0).all()
+
+
+""" Interactions """
+
+
+def test_interactions_match_a_joined_column() -> None:
+    """An interaction is encoded like a column of the joined values."""
+    X, y = make_data()
+    encoder = LogitEncoder(
+        cols = [],
+        interactions = [('color', 'size')],
+        cv = None).fit(X, y)
+    assert encoder.interaction_cols_ == ['color|size']
+    assert list(encoder.get_feature_names_out()) == [
+        'color', 'size', 'noise', 'color|size']
+    joined = X.assign(both = X['color'] + '|' + X['size'])
+    expected = LogitEncoder(cols = ['both'], cv = None).fit(joined, y)
+    np.testing.assert_allclose(
+        encoder.transform(X)['color|size'],
+        expected.transform(joined)['both'])
+
+
+def test_interactions_with_missing_values_and_names() -> None:
+    """A missing member makes the interaction missing; names follow X."""
+    X, y = make_data()
+    X = X.copy()
+    X.loc[:9, 'size'] = np.nan
+    encoder = LogitEncoder(
+        interactions = [('color', 'size')],
+        handle_missing = 'return_nan',
+        cv = None).fit(X, y)
+    encoded = encoder.transform(X)
+    assert encoded['color|size'].iloc[:10].isna().all()
+    assert encoded['color|size'].iloc[10:].notna().all()
+    array_encoder = LogitEncoder(
+        cols = [0, 1],
+        interactions = [(0, 1)],
+        cv = None).fit(X.to_numpy(), y)
+    assert list(array_encoder.get_feature_names_out()) == [
+        'x0', 'x1', 'x2', 'x0|x1']
+    names = array_encoder.get_feature_names_out(['a', 'b', 'c'])
+    assert list(names) == ['a', 'b', 'c', 'a|b']
+
+
+@pytest.mark.parametrize(('interactions', 'message'), [
+    ([('color',)], 'at least two'),
+    (['color'], 'at least two'),
+    ([('color', 'shape')], 'does not contain'),
+    ([('color', 'size'), ('color', 'size')], 'already a column')])
+def test_invalid_interactions(interactions: list, message: str) -> None:
+    """Invalid interactions raise errors when the encoder is fit."""
+    X, y = make_data(n_rows = 100)
+    with pytest.raises(ValueError, match = message):
+        LogitEncoder(interactions = interactions).fit(X, y)

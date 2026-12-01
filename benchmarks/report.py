@@ -80,6 +80,7 @@ def build_report(results: pd.DataFrame) -> str:
         _overall_table(results, auc, ranks),
         _like_for_like_table(auc),
         _logit_settings_table(ranks),
+        _uncertainty_table(auc),
         _head_to_head_table(auc)]
     for classifier in _CLASSIFIER_NAMES:
         sections.append(_auc_table(auc, ranks, classifier))
@@ -220,13 +221,16 @@ def _head_to_head_table(auc: pd.DataFrame) -> str:
     differences = table['Difference'].astype(float)
     wins = int((differences > 0).sum())
     ties = int((differences == 0).sum())
+    counts = auc.drop_duplicates('encoder').groupby('family').size()
     summary = (
         f'The best `LogitEncoder` setting beats the best `category_encoders` '
         f'encoder in {wins} of {len(table)} dataset and classifier pairs '
         f'(and ties in {ties}), with a median difference of '
-        f'{differences.median():+.3f} AUC. Picking the best of 12 settings '
-        f'after the fact flatters `LogitEncoder`, just as picking the best '
-        f'of 23 encoders flatters `category_encoders`.')
+        f'{differences.median():+.3f} AUC. Picking the best of '
+        f'{counts["logit_encode"]} settings after the fact flatters '
+        f'`LogitEncoder`, just as picking the best of '
+        f'{counts["category_encoders"]} encoders flatters '
+        f'`category_encoders`.')
     return (
         f'### Best LogitEncoder against the best category_encoders encoder'
         f'\n\n{summary}\n\n{table.to_markdown(index = False)}')
@@ -293,6 +297,8 @@ def _logit_settings_table(ranks: pd.DataFrame) -> str:
 
     """
     logit = ranks[ranks['family'] == 'logit_encode'].copy()
+    # Only the settings without extra columns are compared here.
+    logit = logit[~logit['encoder'].str.endswith('.uncertainty')]
     parts = logit['encoder'].str.split('.', expand = True)
     logit['Encoding'] = parts[1]
     logit['Model'] = parts[2]
@@ -315,6 +321,54 @@ def _logit_settings_table(ranks: pd.DataFrame) -> str:
         'Mean rank (among all encoders) of the `LogitEncoder` runs with each '
         'encoding, model, and backend.\n\n'
         f'{tables}')
+
+
+def _uncertainty_table(auc: pd.DataFrame) -> str:
+    """Compares `LogitEncoder` with and without uncertainty columns.
+
+    Args:
+        auc: mean AUC by dataset, encoder, and classifier.
+
+    Returns:
+        A Markdown section with, for each setting that was also run with
+        `return_uncertainty = True` and each classifier, how often the
+        uncertainty columns raised the AUC and by how much on average.
+
+    """
+    wide = auc.pivot_table(
+        index = ['dataset', 'classifier'],
+        columns = 'encoder',
+        values = 'value',
+        aggfunc = 'first',
+        observed = True)
+    suffix = '.uncertainty'
+    rows = []
+    for name in wide.columns:
+        if not name.endswith(suffix) or name[:-len(suffix)] not in wide:
+            continue
+        base = name[:-len(suffix)]
+        differences = (wide[name] - wide[base]).dropna()
+        for classifier, title in _CLASSIFIER_NAMES.items():
+            by_classifier = differences.xs(
+                classifier, level = 'classifier')
+            rows.append({
+                'Setting': f'`{base}`',
+                'Classifier': title,
+                'Higher AUC': (
+                    f'{int((by_classifier > 0).sum())} of '
+                    f'{len(by_classifier)}'),
+                'Mean difference': f'{by_classifier.mean():+.4f}',
+                'Largest gain': f'{by_classifier.max():+.4f}',
+                'Largest loss': f'{by_classifier.min():+.4f}'})
+    if not rows:
+        return ''
+    table = pd.DataFrame(rows).to_markdown(index = False)
+    return (
+        '### Uncertainty columns\n\n'
+        'The AUC with `return_uncertainty = True` (which adds each '
+        "value's standard error and each category's count) minus the AUC "
+        'without, on each dataset.\n\n'
+        f'{table}')
 
 
 def _mean_scores(results: pd.DataFrame, score: str) -> pd.DataFrame:

@@ -255,6 +255,8 @@ def _category_encoder_specs() -> list[EncoderSpec]:
 def _logit_encoder_specs() -> list[EncoderSpec]:
     """Returns `LogitEncoder` with every encoding, model, and backend.
 
+    Two more settings add standard error and count columns to the log odds.
+
     Returns:
         The encoder specifications.
 
@@ -277,6 +279,16 @@ def _logit_encoder_specs() -> list[EncoderSpec]:
                         model = model,
                         backend = backend),
                     skip = skip or (lambda levels: None)))
+    # The log odds settings again, with standard error and count columns.
+    for model in ('univariate', 'joint'):
+        specs.append(EncoderSpec(
+            name = f'Logit.log_odds.{model}.sklearn.uncertainty',
+            family = 'logit_encode',
+            build = _logit_encoder(
+                encoding = 'log_odds',
+                model = model,
+                backend = 'sklearn',
+                return_uncertainty = True)))
     return specs
 
 

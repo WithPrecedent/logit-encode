@@ -1,112 +1,4 @@
 dataset,encoder,family,classifier,status,message,fold,n_features_out,encode_seconds,auc,log_loss,fit_seconds,n_rows,n_rows_full,n_categorical,max_levels,total_levels
-kdd-upselling,Logit.coefficient.joint.sklearn,logit_encode,HistGradientBoosting,ok,,0.0,212.0,8.24554070000886,0.8752697911663122,0.16182312964780932,3.1523368999769446,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.joint.sklearn,logit_encode,HistGradientBoosting,ok,,1.0,212.0,8.488317899988033,0.8694004894896955,0.17099279951947227,3.548155399999814,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.joint.sklearn,logit_encode,HistGradientBoosting,ok,,2.0,212.0,8.230347999982769,0.8542427777396555,0.17081705503101074,3.6522169999952894,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.joint.sklearn,logit_encode,HistGradientBoosting,ok,,3.0,212.0,8.432338500017067,0.8641686032211049,0.16606071079143875,4.022660499991616,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.joint.sklearn,logit_encode,HistGradientBoosting,ok,,4.0,212.0,8.586060899979202,0.8314513878946075,0.1879229610103511,2.8530390999803785,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.joint.sklearn,logit_encode,LogisticRegression,ok,,0.0,212.0,8.24554070000886,0.8111393215764313,0.21859093980769478,0.9897354999848176,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.joint.sklearn,logit_encode,LogisticRegression,ok,,1.0,212.0,8.488317899988033,0.7933566641505981,0.22121641921222443,0.992147400014801,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.joint.sklearn,logit_encode,LogisticRegression,ok,,2.0,212.0,8.230347999982769,0.7887655252864888,0.22412003922721402,1.0415116999938618,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.joint.sklearn,logit_encode,LogisticRegression,ok,,3.0,212.0,8.432338500017067,0.8045897257985763,0.23114734217460353,0.9475516999955289,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.joint.sklearn,logit_encode,LogisticRegression,ok,,4.0,212.0,8.586060899979202,0.7752275222015412,0.24358499879980305,0.8902977000107057,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.joint.sklearn,logit_encode,RandomForest,ok,,0.0,212.0,8.24554070000886,0.822029781102038,0.19382313090224165,8.498376599978656,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.joint.sklearn,logit_encode,RandomForest,ok,,1.0,212.0,8.488317899988033,0.8270806743063657,0.2123173322729561,8.510577600012766,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.joint.sklearn,logit_encode,RandomForest,ok,,2.0,212.0,8.230347999982769,0.821615773462339,0.21200883635183174,8.214154199988116,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.joint.sklearn,logit_encode,RandomForest,ok,,3.0,212.0,8.432338500017067,0.8086638325054792,0.23062168175257852,8.489271200000076,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.joint.sklearn,logit_encode,RandomForest,ok,,4.0,212.0,8.586060899979202,0.7878380710082198,0.21652430333981806,8.334562499978347,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.joint.statsmodels,logit_encode,HistGradientBoosting,skipped,"42,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.joint.statsmodels,logit_encode,LogisticRegression,skipped,"42,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.joint.statsmodels,logit_encode,RandomForest,skipped,"42,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.univariate.sklearn,logit_encode,HistGradientBoosting,ok,,0.0,212.0,7.136341399978846,0.8669667650220728,0.1661628505198064,4.939503699977649,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.univariate.sklearn,logit_encode,HistGradientBoosting,ok,,1.0,212.0,7.432695999974385,0.866867037214941,0.17212604143632457,5.005773600016255,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.univariate.sklearn,logit_encode,HistGradientBoosting,ok,,2.0,212.0,7.3654795000038575,0.8467147007022118,0.17505833951115576,5.41970189998392,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.univariate.sklearn,logit_encode,HistGradientBoosting,ok,,3.0,212.0,7.6848998999921605,0.8564269744595085,0.1672576638791002,4.003108100005193,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.univariate.sklearn,logit_encode,HistGradientBoosting,ok,,4.0,212.0,7.569001500000013,0.8302954209206619,0.19008509263158818,4.086542500008363,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.univariate.sklearn,logit_encode,LogisticRegression,ok,,0.0,212.0,7.136341399978846,0.8077220430476452,0.22377089847726267,1.1767033000069205,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.univariate.sklearn,logit_encode,LogisticRegression,ok,,1.0,212.0,7.432695999974385,0.7929559230540497,0.21971612306626304,1.0942689999938011,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.univariate.sklearn,logit_encode,LogisticRegression,ok,,2.0,212.0,7.3654795000038575,0.7884141906265012,0.22458833346458024,1.1411994000081904,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.univariate.sklearn,logit_encode,LogisticRegression,ok,,3.0,212.0,7.6848998999921605,0.8055176198919934,0.23309446115973184,1.1100709999736864,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.univariate.sklearn,logit_encode,LogisticRegression,ok,,4.0,212.0,7.569001500000013,0.7762058952021176,0.24164568810766912,1.1347875999927055,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.univariate.sklearn,logit_encode,RandomForest,ok,,0.0,212.0,7.136341399978846,0.8140758022827603,0.18834986103818932,8.121666000020923,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.univariate.sklearn,logit_encode,RandomForest,ok,,1.0,212.0,7.432695999974385,0.8160968915116997,0.19998444309322905,7.846134599996731,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.univariate.sklearn,logit_encode,RandomForest,ok,,2.0,212.0,7.3654795000038575,0.8166998330245432,0.22083709851237113,8.146838700020453,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.univariate.sklearn,logit_encode,RandomForest,ok,,3.0,212.0,7.6848998999921605,0.8014898619998458,0.207578845585737,8.243083200010005,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.univariate.sklearn,logit_encode,RandomForest,ok,,4.0,212.0,7.569001500000013,0.790652499531923,0.2313223450955785,8.17139090001001,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.univariate.statsmodels,logit_encode,HistGradientBoosting,skipped,"8,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.univariate.statsmodels,logit_encode,LogisticRegression,skipped,"8,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
-kdd-upselling,Logit.coefficient.univariate.statsmodels,logit_encode,RandomForest,skipped,"8,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.joint.sklearn,logit_encode,HistGradientBoosting,ok,,0.0,212.0,6.883892499987269,0.8699256616116562,0.1621401429533638,3.7772626999940258,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.joint.sklearn,logit_encode,HistGradientBoosting,ok,,1.0,212.0,7.752260900015244,0.8701919074086781,0.17199737019288955,4.987101500009885,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.joint.sklearn,logit_encode,HistGradientBoosting,ok,,2.0,212.0,7.730127400020137,0.8542683958919464,0.17183112811039888,4.891975399979856,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.joint.sklearn,logit_encode,HistGradientBoosting,ok,,3.0,212.0,8.056284499994945,0.8662515464901558,0.1669515244397931,3.0237935000041034,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.joint.sklearn,logit_encode,HistGradientBoosting,ok,,4.0,212.0,8.33487089999835,0.8346953460283197,0.18848864744767505,4.364391499984777,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.joint.sklearn,logit_encode,LogisticRegression,ok,,0.0,212.0,6.883892499987269,0.8108831400535237,0.2202705077059759,1.0868440000049304,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.joint.sklearn,logit_encode,LogisticRegression,ok,,1.0,212.0,7.752260900015244,0.7935222672064778,0.22158894285493835,1.1821328999940306,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.joint.sklearn,logit_encode,LogisticRegression,ok,,2.0,212.0,7.730127400020137,0.7893355291749584,0.22417580343154053,0.9956929000036325,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.joint.sklearn,logit_encode,LogisticRegression,ok,,3.0,212.0,8.056284499994945,0.8043896457665634,0.23058510467197016,1.0351966999878641,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.joint.sklearn,logit_encode,LogisticRegression,ok,,4.0,212.0,8.33487089999835,0.77516235852139,0.2442005708592666,1.0424215999955777,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.joint.sklearn,logit_encode,RandomForest,ok,,0.0,212.0,6.883892499987269,0.8139280404400832,0.20471411689569008,9.034703599987552,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.joint.sklearn,logit_encode,RandomForest,ok,,1.0,212.0,7.752260900015244,0.829061506438848,0.205383031983431,8.80404260000796,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.joint.sklearn,logit_encode,RandomForest,ok,,2.0,212.0,7.730127400020137,0.8173741393901965,0.21644425682425975,8.49536340002669,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.joint.sklearn,logit_encode,RandomForest,ok,,3.0,212.0,8.056284499994945,0.8108142339504609,0.20729293177568867,8.837022899999283,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.joint.sklearn,logit_encode,RandomForest,ok,,4.0,212.0,8.33487089999835,0.7871061268544115,0.2164945139906153,8.681104199989932,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.joint.statsmodels,logit_encode,HistGradientBoosting,skipped,"42,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.joint.statsmodels,logit_encode,LogisticRegression,skipped,"42,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.joint.statsmodels,logit_encode,RandomForest,skipped,"42,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.univariate.sklearn,logit_encode,HistGradientBoosting,ok,,0.0,212.0,7.246128099999623,0.8770959994510396,0.16346237321126034,3.2560539999976754,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.univariate.sklearn,logit_encode,HistGradientBoosting,ok,,1.0,212.0,7.112091599992709,0.8747455339783619,0.17040204699234374,5.906199399993056,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.univariate.sklearn,logit_encode,HistGradientBoosting,ok,,2.0,212.0,6.981693100009579,0.8523635032823258,0.17047302850806317,4.791161000001011,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.univariate.sklearn,logit_encode,HistGradientBoosting,ok,,3.0,212.0,7.532410899992101,0.8587343194158397,0.16809811453561263,4.813407600013306,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.univariate.sklearn,logit_encode,HistGradientBoosting,ok,,4.0,212.0,7.258308399992529,0.8379177359017,0.18858186739455352,4.630379200010793,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.univariate.sklearn,logit_encode,LogisticRegression,ok,,0.0,212.0,7.246128099999623,0.8077266177176972,0.22381785791554212,1.124482800019905,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.univariate.sklearn,logit_encode,LogisticRegression,ok,,1.0,212.0,7.112091599992709,0.7932304032571651,0.21944970244267017,1.0733146000129636,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.univariate.sklearn,logit_encode,LogisticRegression,ok,,2.0,212.0,6.981693100009579,0.7880015553878177,0.22514302547881368,1.0751005999918561,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.univariate.sklearn,logit_encode,LogisticRegression,ok,,3.0,212.0,7.532410899992101,0.804856805107364,0.2325009485579198,1.1994532000098843,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.univariate.sklearn,logit_encode,LogisticRegression,ok,,4.0,212.0,7.258308399992529,0.776171018866262,0.24275940727284806,1.0521409999928437,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.univariate.sklearn,logit_encode,RandomForest,ok,,0.0,212.0,7.246128099999623,0.8113643953429859,0.21226698553135828,8.911607899994124,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.univariate.sklearn,logit_encode,RandomForest,ok,,1.0,212.0,7.112091599992709,0.8368787026235733,0.20287480852768344,8.691000999999233,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.univariate.sklearn,logit_encode,RandomForest,ok,,2.0,212.0,6.981693100009579,0.8219090098126672,0.20337082775184803,8.525971600000048,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.univariate.sklearn,logit_encode,RandomForest,ok,,3.0,212.0,7.532410899992101,0.817890000036712,0.1891550760944393,8.67136180002126,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.univariate.sklearn,logit_encode,RandomForest,ok,,4.0,212.0,7.258308399992529,0.7886553704050427,0.22493206673665317,8.54892749999999,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.univariate.statsmodels,logit_encode,HistGradientBoosting,skipped,"8,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.univariate.statsmodels,logit_encode,LogisticRegression,skipped,"8,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
-kdd-upselling,Logit.log_odds.univariate.statsmodels,logit_encode,RandomForest,skipped,"8,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.joint.sklearn,logit_encode,HistGradientBoosting,ok,,0.0,212.0,150.28536929999245,0.8749980557652279,0.16263817042752302,2.3041200000152458,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.joint.sklearn,logit_encode,HistGradientBoosting,ok,,1.0,212.0,149.9470839999849,0.8637306434273427,0.17281867479239754,3.082949400006328,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.joint.sklearn,logit_encode,HistGradientBoosting,ok,,2.0,212.0,149.08426370000234,0.8522976280335781,0.17213122045697954,2.941958199982764,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.joint.sklearn,logit_encode,HistGradientBoosting,ok,,3.0,212.0,149.61281250001048,0.85897019358202,0.16811879584971112,2.4017570999858435,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.joint.sklearn,logit_encode,HistGradientBoosting,ok,,4.0,212.0,150.1231175000139,0.8329708030000991,0.1886674286536036,2.7646642999898177,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.joint.sklearn,logit_encode,LogisticRegression,ok,,0.0,212.0,150.28536929999245,0.8105665728859306,0.21903262039543586,0.5844788000104018,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.joint.sklearn,logit_encode,LogisticRegression,ok,,1.0,212.0,149.9470839999849,0.793299023307944,0.22177903733446358,0.6072032999945804,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.joint.sklearn,logit_encode,LogisticRegression,ok,,2.0,212.0,149.08426370000234,0.7894572153983395,0.223839340253983,0.5455440000223462,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.joint.sklearn,logit_encode,LogisticRegression,ok,,3.0,212.0,149.61281250001048,0.8026449111754794,0.2314633347601512,0.622181200014893,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.joint.sklearn,logit_encode,LogisticRegression,ok,,4.0,212.0,150.1231175000139,0.7739003858424103,0.24448588819098568,0.5567306000157259,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.joint.sklearn,logit_encode,RandomForest,ok,,0.0,212.0,150.28536929999245,0.8228431574372699,0.1949190002659041,6.645828899985645,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.joint.sklearn,logit_encode,RandomForest,ok,,1.0,212.0,149.9470839999849,0.8172053340652806,0.20081721731232208,6.811899199994514,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.joint.sklearn,logit_encode,RandomForest,ok,,2.0,212.0,149.08426370000234,0.8105089320432763,0.20785687417614257,6.730046999990009,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.joint.sklearn,logit_encode,RandomForest,ok,,3.0,212.0,149.61281250001048,0.8029427367277185,0.20228681248666217,6.813870000012685,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.joint.sklearn,logit_encode,RandomForest,ok,,4.0,212.0,150.1231175000139,0.7895919835824238,0.20936515873844758,6.818996800022433,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.joint.statsmodels,logit_encode,HistGradientBoosting,skipped,"42,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.joint.statsmodels,logit_encode,LogisticRegression,skipped,"42,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.joint.statsmodels,logit_encode,RandomForest,skipped,"42,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.univariate.sklearn,logit_encode,HistGradientBoosting,ok,,0.0,212.0,7.837705699988874,0.8684443834488438,0.16522963784803824,5.2048932000179775,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.univariate.sklearn,logit_encode,HistGradientBoosting,ok,,1.0,212.0,8.078262399998493,0.8676273473775705,0.17211967466395658,4.769018799997866,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.univariate.sklearn,logit_encode,HistGradientBoosting,ok,,2.0,212.0,7.621923300001072,0.8511008943479952,0.17169136339753527,4.4684557000000495,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.univariate.sklearn,logit_encode,HistGradientBoosting,ok,,3.0,212.0,7.7756205999758095,0.8619291753398608,0.16751869480118167,4.486580900003901,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.univariate.sklearn,logit_encode,HistGradientBoosting,ok,,4.0,212.0,7.308260399993742,0.8416164630990011,0.18751220265159554,4.775527200021315,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.univariate.sklearn,logit_encode,LogisticRegression,ok,,0.0,212.0,7.837705699988874,0.8058601523365126,0.225383092965886,1.0316615000192542,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.univariate.sklearn,logit_encode,LogisticRegression,ok,,1.0,212.0,8.078262399998493,0.7925194995310963,0.2201855881884157,1.2287014999892563,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.univariate.sklearn,logit_encode,LogisticRegression,ok,,2.0,212.0,7.621923300001072,0.7872787575196138,0.22489390586709235,1.301499099994544,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.univariate.sklearn,logit_encode,LogisticRegression,ok,,3.0,212.0,7.7756205999758095,0.8045750410255847,0.23094908248686608,1.198490100010531,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.univariate.sklearn,logit_encode,LogisticRegression,ok,,4.0,212.0,7.308260399993742,0.7737186617766373,0.2432501839890236,1.2402105999935884,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.univariate.sklearn,logit_encode,RandomForest,ok,,0.0,212.0,7.837705699988874,0.8158393375877764,0.2034379452275503,8.409617099998286,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.univariate.sklearn,logit_encode,RandomForest,ok,,1.0,212.0,8.078262399998493,0.820093323269059,0.1978693859728455,8.033055100007914,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.univariate.sklearn,logit_encode,RandomForest,ok,,2.0,212.0,7.621923300001072,0.8104814840229649,0.20677153115708585,8.078779599978589,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.univariate.sklearn,logit_encode,RandomForest,ok,,3.0,212.0,7.7756205999758095,0.8022773329515293,0.20857951048211387,8.319664199982071,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.univariate.sklearn,logit_encode,RandomForest,ok,,4.0,212.0,7.308260399993742,0.7747429246928128,0.23612820128745943,8.352071900008013,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.univariate.statsmodels,logit_encode,HistGradientBoosting,skipped,"8,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.univariate.statsmodels,logit_encode,LogisticRegression,skipped,"8,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
-kdd-upselling,Logit.marginal_effect.univariate.statsmodels,logit_encode,RandomForest,skipped,"8,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
 kdd-upselling,ce.BackwardDifference,category_encoders,HistGradientBoosting,skipped,"42,348 columns (limit 1,000)",,,,,,,20000,50000,38,8348,42348
 kdd-upselling,ce.BackwardDifference,category_encoders,LogisticRegression,skipped,"42,348 columns (limit 1,000)",,,,,,,20000,50000,38,8348,42348
 kdd-upselling,ce.BackwardDifference,category_encoders,RandomForest,skipped,"42,348 columns (limit 1,000)",,,,,,,20000,50000,38,8348,42348
@@ -371,3 +263,141 @@ kdd-upselling,sklearn.Target,sklearn,RandomForest,ok,,1.0,212.0,2.01058420000481
 kdd-upselling,sklearn.Target,sklearn,RandomForest,ok,,2.0,212.0,1.5946323999960441,0.8059859557629405,0.20658848391853543,9.262547899998026,20000,50000,38,8348,42348
 kdd-upselling,sklearn.Target,sklearn,RandomForest,ok,,3.0,212.0,1.4934761000040453,0.8182323388070825,0.20336377206645903,9.244038100005127,20000,50000,38,8348,42348
 kdd-upselling,sklearn.Target,sklearn,RandomForest,ok,,4.0,212.0,1.478312699997332,0.7874750817758295,0.2392319108167254,8.467812999995658,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.joint.sklearn,logit_encode,HistGradientBoosting,ok,,0.0,212.0,9.219215699995402,0.8752697911663122,0.16182312964780932,3.687988200021209,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.joint.sklearn,logit_encode,HistGradientBoosting,ok,,1.0,212.0,9.150588199991034,0.8694004894896955,0.17099279951947227,4.095164900005329,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.joint.sklearn,logit_encode,HistGradientBoosting,ok,,2.0,212.0,9.170080299983965,0.8542427777396555,0.17081705503101074,4.23701159999473,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.joint.sklearn,logit_encode,HistGradientBoosting,ok,,3.0,212.0,9.255556099989917,0.8641686032211049,0.16606071079143875,4.363592199981213,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.joint.sklearn,logit_encode,HistGradientBoosting,ok,,4.0,212.0,9.942915999999968,0.8314513878946075,0.1879229610103511,3.2434221000003163,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.joint.sklearn,logit_encode,LogisticRegression,ok,,0.0,212.0,9.219215699995402,0.8111393215764313,0.21859093980769478,1.119073199981358,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.joint.sklearn,logit_encode,LogisticRegression,ok,,1.0,212.0,9.150588199991034,0.7933566641505981,0.22121641921222443,1.1361888999817893,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.joint.sklearn,logit_encode,LogisticRegression,ok,,2.0,212.0,9.170080299983965,0.7887655252864888,0.22412003922721402,1.1702712000114843,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.joint.sklearn,logit_encode,LogisticRegression,ok,,3.0,212.0,9.255556099989917,0.8045897257985763,0.23114734217460353,1.1956087999860756,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.joint.sklearn,logit_encode,LogisticRegression,ok,,4.0,212.0,9.942915999999968,0.7752275222015412,0.24358499879980305,0.9652576000080444,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.joint.sklearn,logit_encode,RandomForest,ok,,0.0,212.0,9.219215699995402,0.822029781102038,0.19382313090224165,9.33628280000994,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.joint.sklearn,logit_encode,RandomForest,ok,,1.0,212.0,9.150588199991034,0.8270806743063657,0.2123173322729561,8.681722400011495,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.joint.sklearn,logit_encode,RandomForest,ok,,2.0,212.0,9.170080299983965,0.821615773462339,0.21200883635183174,9.075539200013736,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.joint.sklearn,logit_encode,RandomForest,ok,,3.0,212.0,9.255556099989917,0.8086638325054792,0.23062168175257852,9.464070600020932,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.joint.sklearn,logit_encode,RandomForest,ok,,4.0,212.0,9.942915999999968,0.7878380710082198,0.21652430333981806,10.81753060000483,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.joint.statsmodels,logit_encode,HistGradientBoosting,skipped,"42,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.joint.statsmodels,logit_encode,LogisticRegression,skipped,"42,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.joint.statsmodels,logit_encode,RandomForest,skipped,"42,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.univariate.sklearn,logit_encode,HistGradientBoosting,ok,,0.0,212.0,11.650378299993463,0.8669667650220728,0.1661628505198064,6.573308899998665,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.univariate.sklearn,logit_encode,HistGradientBoosting,ok,,1.0,212.0,8.206615600007353,0.866867037214941,0.17212604143632457,4.721304400009103,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.univariate.sklearn,logit_encode,HistGradientBoosting,ok,,2.0,212.0,8.901374099979876,0.8467147007022118,0.17505833951115576,5.748316200013505,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.univariate.sklearn,logit_encode,HistGradientBoosting,ok,,3.0,212.0,12.130890000000363,0.8564269744595085,0.1672576638791002,5.354836400016211,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.univariate.sklearn,logit_encode,HistGradientBoosting,ok,,4.0,212.0,12.196967299998505,0.8302954209206619,0.19008509263158818,5.434941199986497,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.univariate.sklearn,logit_encode,LogisticRegression,ok,,0.0,212.0,11.650378299993463,0.8077220430476452,0.22377089847726267,1.268711600016104,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.univariate.sklearn,logit_encode,LogisticRegression,ok,,1.0,212.0,8.206615600007353,0.7929559230540497,0.21971612306626304,0.8883498000213876,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.univariate.sklearn,logit_encode,LogisticRegression,ok,,2.0,212.0,8.901374099979876,0.7884141906265012,0.22458833346458024,0.9401657999842428,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.univariate.sklearn,logit_encode,LogisticRegression,ok,,3.0,212.0,12.130890000000363,0.8055176198919934,0.23309446115973184,1.2460963999910746,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.univariate.sklearn,logit_encode,LogisticRegression,ok,,4.0,212.0,12.196967299998505,0.7762058952021176,0.24164568810766912,1.341956599993864,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.univariate.sklearn,logit_encode,RandomForest,ok,,0.0,212.0,11.650378299993463,0.8140758022827603,0.18834986103818932,10.280092100001639,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.univariate.sklearn,logit_encode,RandomForest,ok,,1.0,212.0,8.206615600007353,0.8160968915116997,0.19998444309322905,9.200913699984085,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.univariate.sklearn,logit_encode,RandomForest,ok,,2.0,212.0,8.901374099979876,0.8166998330245432,0.22083709851237113,8.724442399980035,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.univariate.sklearn,logit_encode,RandomForest,ok,,3.0,212.0,12.130890000000363,0.8014898619998458,0.207578845585737,10.43340390000958,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.univariate.sklearn,logit_encode,RandomForest,ok,,4.0,212.0,12.196967299998505,0.790652499531923,0.2313223450955785,10.424525800015545,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.univariate.statsmodels,logit_encode,HistGradientBoosting,skipped,"8,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.univariate.statsmodels,logit_encode,LogisticRegression,skipped,"8,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
+kdd-upselling,Logit.coefficient.univariate.statsmodels,logit_encode,RandomForest,skipped,"8,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.sklearn,logit_encode,HistGradientBoosting,ok,,0.0,212.0,9.730199699988589,0.8699256616116562,0.1621401429533638,4.9784760999900755,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.sklearn,logit_encode,HistGradientBoosting,ok,,1.0,212.0,8.108441299991682,0.8701919074086781,0.17199737019288955,6.203420999983791,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.sklearn,logit_encode,HistGradientBoosting,ok,,2.0,212.0,8.54957820000709,0.8542683958919464,0.17183112811039888,5.522566900006495,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.sklearn,logit_encode,HistGradientBoosting,ok,,3.0,212.0,8.627526199998101,0.8662515464901558,0.1669515244397931,3.7031126999936532,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.sklearn,logit_encode,HistGradientBoosting,ok,,4.0,212.0,8.890047299995786,0.8346953460283197,0.18848864744767505,5.074422800011234,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.sklearn,logit_encode,LogisticRegression,ok,,0.0,212.0,9.730199699988589,0.8108831400535237,0.2202705077059759,1.3350945000129286,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.sklearn,logit_encode,LogisticRegression,ok,,1.0,212.0,8.108441299991682,0.7935222672064778,0.22158894285493835,1.2934364000102505,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.sklearn,logit_encode,LogisticRegression,ok,,2.0,212.0,8.54957820000709,0.7893355291749584,0.22417580343154053,1.202007899992168,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.sklearn,logit_encode,LogisticRegression,ok,,3.0,212.0,8.627526199998101,0.8043896457665634,0.23058510467197016,1.4398314999998547,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.sklearn,logit_encode,LogisticRegression,ok,,4.0,212.0,8.890047299995786,0.77516235852139,0.2442005708592666,1.2833509999909438,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.sklearn,logit_encode,RandomForest,ok,,0.0,212.0,9.730199699988589,0.8139280404400832,0.20471411689569008,11.302800700010266,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.sklearn,logit_encode,RandomForest,ok,,1.0,212.0,8.108441299991682,0.829061506438848,0.205383031983431,9.57464209999307,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.sklearn,logit_encode,RandomForest,ok,,2.0,212.0,8.54957820000709,0.8173741393901965,0.21644425682425975,9.0232507000037,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.sklearn,logit_encode,RandomForest,ok,,3.0,212.0,8.627526199998101,0.8108142339504609,0.20729293177568867,9.782052199996542,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.sklearn,logit_encode,RandomForest,ok,,4.0,212.0,8.890047299995786,0.7871061268544115,0.2164945139906153,9.595814100001007,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.sklearn.uncertainty,logit_encode,HistGradientBoosting,ok,,0.0,288.0,8.047995799977798,0.8794235915734578,0.16269960808926112,4.372729000024265,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.sklearn.uncertainty,logit_encode,HistGradientBoosting,ok,,1.0,288.0,8.185863799997605,0.8633216679247009,0.17123262134947617,4.704868700006045,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.sklearn.uncertainty,logit_encode,HistGradientBoosting,ok,,2.0,288.0,8.016035600012401,0.8556728195978865,0.1708351878353899,4.688113799988059,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.sklearn.uncertainty,logit_encode,HistGradientBoosting,ok,,3.0,288.0,8.718832899990957,0.8606415043081453,0.16634269805664506,5.6634915999893565,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.sklearn.uncertainty,logit_encode,HistGradientBoosting,ok,,4.0,288.0,8.906065600021975,0.8302577911898705,0.18682916252454487,4.219066499994369,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.sklearn.uncertainty,logit_encode,LogisticRegression,ok,,0.0,288.0,8.047995799977798,0.8081584665705986,0.23499886972174108,1.757523600012064,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.sklearn.uncertainty,logit_encode,LogisticRegression,ok,,1.0,288.0,8.185863799997605,0.7963036665980466,0.22032391995899145,2.020780899998499,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.sklearn.uncertainty,logit_encode,LogisticRegression,ok,,2.0,288.0,8.016035600012401,0.7894993023628172,0.22522293641798777,2.0552089999837335,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.sklearn.uncertainty,logit_encode,LogisticRegression,ok,,3.0,288.0,8.718832899990957,0.7987718022989012,0.2364200907265353,1.9004468000202905,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.sklearn.uncertainty,logit_encode,LogisticRegression,ok,,4.0,288.0,8.906065600021975,0.7770888171782474,0.24472318073189775,1.6011147999961395,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.sklearn.uncertainty,logit_encode,RandomForest,ok,,0.0,288.0,8.047995799977798,0.8482728333218967,0.18938016603408528,11.298798100004205,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.sklearn.uncertainty,logit_encode,RandomForest,ok,,1.0,288.0,8.185863799997605,0.8347944829479174,0.20267944379820146,11.476218100026017,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.sklearn.uncertainty,logit_encode,RandomForest,ok,,2.0,288.0,8.016035600012401,0.8292614195201171,0.1963503447225214,11.175236499984749,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.sklearn.uncertainty,logit_encode,RandomForest,ok,,3.0,288.0,8.718832899990957,0.819451633864555,0.19634903422460956,11.117816900019534,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.sklearn.uncertainty,logit_encode,RandomForest,ok,,4.0,288.0,8.906065600021975,0.8117614018084298,0.20299663724246386,11.102216100000078,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.statsmodels,logit_encode,HistGradientBoosting,skipped,"42,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.statsmodels,logit_encode,LogisticRegression,skipped,"42,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.joint.statsmodels,logit_encode,RandomForest,skipped,"42,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.sklearn,logit_encode,HistGradientBoosting,ok,,0.0,212.0,7.757749899988994,0.8770959994510396,0.16346237321126034,2.846962900017388,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.sklearn,logit_encode,HistGradientBoosting,ok,,1.0,212.0,8.65838479998638,0.8747455339783619,0.17040204699234374,5.348520600004122,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.sklearn,logit_encode,HistGradientBoosting,ok,,2.0,212.0,11.882954799977597,0.8523635032823258,0.17047302850806317,6.174027100001695,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.sklearn,logit_encode,HistGradientBoosting,ok,,3.0,212.0,7.726224999991246,0.8587343194158397,0.16809811453561263,4.508048599993344,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.sklearn,logit_encode,HistGradientBoosting,ok,,4.0,212.0,7.718695199990179,0.8379177359017,0.18858186739455352,4.07760170000256,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.sklearn,logit_encode,LogisticRegression,ok,,0.0,212.0,7.757749899988994,0.8077266177176972,0.22381785791554212,0.9990906000020914,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.sklearn,logit_encode,LogisticRegression,ok,,1.0,212.0,8.65838479998638,0.7932304032571651,0.21944970244267017,0.8549139999959152,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.sklearn,logit_encode,LogisticRegression,ok,,2.0,212.0,11.882954799977597,0.7880015553878177,0.22514302547881368,1.4291248000226915,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.sklearn,logit_encode,LogisticRegression,ok,,3.0,212.0,7.726224999991246,0.804856805107364,0.2325009485579198,1.1128271000052337,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.sklearn,logit_encode,LogisticRegression,ok,,4.0,212.0,7.718695199990179,0.776171018866262,0.24275940727284806,0.9664628000173252,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.sklearn,logit_encode,RandomForest,ok,,0.0,212.0,7.757749899988994,0.8113643953429859,0.21226698553135828,9.59288280000328,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.sklearn,logit_encode,RandomForest,ok,,1.0,212.0,8.65838479998638,0.8368787026235733,0.20287480852768344,9.315768500004197,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.sklearn,logit_encode,RandomForest,ok,,2.0,212.0,11.882954799977597,0.8219090098126672,0.20337082775184803,10.431817800010322,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.sklearn,logit_encode,RandomForest,ok,,3.0,212.0,7.726224999991246,0.817890000036712,0.1891550760944393,9.097491199994693,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.sklearn,logit_encode,RandomForest,ok,,4.0,212.0,7.718695199990179,0.7886553704050427,0.22493206673665317,9.521664700005203,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.sklearn.uncertainty,logit_encode,HistGradientBoosting,ok,,0.0,288.0,10.404789499996696,0.8688094421189871,0.16511220812700136,6.01683690000209,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.sklearn.uncertainty,logit_encode,HistGradientBoosting,ok,,1.0,288.0,10.281625600007828,0.867457169651639,0.17176787198958635,7.738695199979702,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.sklearn.uncertainty,logit_encode,HistGradientBoosting,ok,,2.0,288.0,9.3101711999916,0.8511951325510648,0.17276256519493807,7.113194099976681,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.sklearn.uncertainty,logit_encode,HistGradientBoosting,ok,,3.0,288.0,9.60270099999616,0.8653369604722623,0.16651388222860689,4.5118921000103,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.sklearn.uncertainty,logit_encode,HistGradientBoosting,ok,,4.0,288.0,9.095531400002073,0.8384987022331867,0.18504198206046965,5.529326999996556,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.sklearn.uncertainty,logit_encode,LogisticRegression,ok,,0.0,288.0,10.404789499996696,0.8051391843363298,0.2266751775526789,1.331819099985296,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.sklearn.uncertainty,logit_encode,LogisticRegression,ok,,1.0,288.0,10.281625600007828,0.7946631899174271,0.22085990571880218,1.6999713999975938,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.sklearn.uncertainty,logit_encode,LogisticRegression,ok,,2.0,288.0,9.3101711999916,0.7907097600585558,0.228952018684435,1.877878100000089,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.sklearn.uncertainty,logit_encode,LogisticRegression,ok,,3.0,288.0,9.60270099999616,0.8010653802805526,0.23595634239178254,1.9244963000237476,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.sklearn.uncertainty,logit_encode,LogisticRegression,ok,,4.0,288.0,9.095531400002073,0.7741472735883346,0.24509070446570896,1.9617274000192992,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.sklearn.uncertainty,logit_encode,RandomForest,ok,,0.0,288.0,10.404789499996696,0.8298666483679865,0.20882268177170307,13.084050500008743,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.sklearn.uncertainty,logit_encode,RandomForest,ok,,1.0,288.0,10.281625600007828,0.8279462018801894,0.19596503066064355,12.862070300005144,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.sklearn.uncertainty,logit_encode,RandomForest,ok,,2.0,288.0,9.3101711999916,0.8242233353919348,0.19684965553436934,10.599283499992453,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.sklearn.uncertainty,logit_encode,RandomForest,ok,,3.0,288.0,9.60270099999616,0.8136002107264924,0.19887023636948764,10.872930299985455,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.sklearn.uncertainty,logit_encode,RandomForest,ok,,4.0,288.0,9.095531400002073,0.8094673649276224,0.20264159301463355,10.725100100011332,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.statsmodels,logit_encode,HistGradientBoosting,skipped,"8,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.statsmodels,logit_encode,LogisticRegression,skipped,"8,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
+kdd-upselling,Logit.log_odds.univariate.statsmodels,logit_encode,RandomForest,skipped,"8,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.joint.sklearn,logit_encode,HistGradientBoosting,ok,,0.0,212.0,125.44788370002061,0.8749980557652279,0.16263817042752302,2.602362399979029,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.joint.sklearn,logit_encode,HistGradientBoosting,ok,,1.0,212.0,125.99733449998894,0.8637306434273427,0.17281867479239754,3.4324396000010893,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.joint.sklearn,logit_encode,HistGradientBoosting,ok,,2.0,212.0,125.04057030001422,0.8522976280335781,0.17213122045697954,3.2381421999889426,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.joint.sklearn,logit_encode,HistGradientBoosting,ok,,3.0,212.0,127.0814529999916,0.85897019358202,0.16811879584971112,2.4894279000000097,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.joint.sklearn,logit_encode,HistGradientBoosting,ok,,4.0,212.0,125.06572919999599,0.8329708030000991,0.1886674286536036,2.8444229000015184,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.joint.sklearn,logit_encode,LogisticRegression,ok,,0.0,212.0,125.44788370002061,0.8105665728859306,0.21903262039517954,0.6205108999856748,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.joint.sklearn,logit_encode,LogisticRegression,ok,,1.0,212.0,125.99733449998894,0.793299023307944,0.22177903733448087,0.6848850999958813,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.joint.sklearn,logit_encode,LogisticRegression,ok,,2.0,212.0,125.04057030001422,0.7894572153983395,0.22383934025398397,0.6255911000189371,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.joint.sklearn,logit_encode,LogisticRegression,ok,,3.0,212.0,127.0814529999916,0.8026449111754794,0.23146333475926195,0.7369516000035219,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.joint.sklearn,logit_encode,LogisticRegression,ok,,4.0,212.0,125.06572919999599,0.7739003858424103,0.24448588406801877,0.6925531000015326,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.joint.sklearn,logit_encode,RandomForest,ok,,0.0,212.0,125.44788370002061,0.8228431574372699,0.1949190002659041,6.058877000003122,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.joint.sklearn,logit_encode,RandomForest,ok,,1.0,212.0,125.99733449998894,0.8172053340652806,0.20081721731232208,6.030628200009232,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.joint.sklearn,logit_encode,RandomForest,ok,,2.0,212.0,125.04057030001422,0.8105089320432763,0.20785687417614257,5.957922600005986,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.joint.sklearn,logit_encode,RandomForest,ok,,3.0,212.0,127.0814529999916,0.8029427367277185,0.20228681248666217,5.967489200003911,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.joint.sklearn,logit_encode,RandomForest,ok,,4.0,212.0,125.06572919999599,0.7895919835824238,0.20936515873844758,5.78773920002277,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.joint.statsmodels,logit_encode,HistGradientBoosting,skipped,"42,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.joint.statsmodels,logit_encode,LogisticRegression,skipped,"42,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.joint.statsmodels,logit_encode,RandomForest,skipped,"42,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.univariate.sklearn,logit_encode,HistGradientBoosting,ok,,0.0,212.0,12.754461299977265,0.8684443834488438,0.16522963784803824,6.2636222000001,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.univariate.sklearn,logit_encode,HistGradientBoosting,ok,,1.0,212.0,8.370908999990206,0.8676273473775705,0.17211967466395658,5.038577400002396,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.univariate.sklearn,logit_encode,HistGradientBoosting,ok,,2.0,212.0,9.133581700007198,0.8511008943479952,0.17169136339753527,4.66948070001672,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.univariate.sklearn,logit_encode,HistGradientBoosting,ok,,3.0,212.0,14.175696199992672,0.8619291753398608,0.16751869480118167,5.283871199993882,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.univariate.sklearn,logit_encode,HistGradientBoosting,ok,,4.0,212.0,12.409904300002381,0.8416164630990011,0.18751220265159554,5.91874550000648,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.univariate.sklearn,logit_encode,LogisticRegression,ok,,0.0,212.0,12.754461299977265,0.8058601523365126,0.22538309296589626,1.365919899981236,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.univariate.sklearn,logit_encode,LogisticRegression,ok,,1.0,212.0,8.370908999990206,0.7925194995310963,0.2201855881889903,1.0870056999847293,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.univariate.sklearn,logit_encode,LogisticRegression,ok,,2.0,212.0,9.133581700007198,0.7872787575196138,0.22489390586687857,1.0155043999839108,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.univariate.sklearn,logit_encode,LogisticRegression,ok,,3.0,212.0,14.175696199992672,0.8045750410255847,0.23094908248681162,1.2280205999850295,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.univariate.sklearn,logit_encode,LogisticRegression,ok,,4.0,212.0,12.409904300002381,0.7737186617766373,0.24325018398898732,1.456828399997903,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.univariate.sklearn,logit_encode,RandomForest,ok,,0.0,212.0,12.754461299977265,0.8158393375877764,0.2034379452275503,11.52141990000382,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.univariate.sklearn,logit_encode,RandomForest,ok,,1.0,212.0,8.370908999990206,0.820093323269059,0.1978693859728455,9.403695999993943,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.univariate.sklearn,logit_encode,RandomForest,ok,,2.0,212.0,9.133581700007198,0.8104814840229649,0.20677153115708585,9.033949900011066,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.univariate.sklearn,logit_encode,RandomForest,ok,,3.0,212.0,14.175696199992672,0.8022773329515293,0.20857951048211387,11.558245699998224,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.univariate.sklearn,logit_encode,RandomForest,ok,,4.0,212.0,12.409904300002381,0.7747429246928128,0.23612820128745943,10.95098130000406,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.univariate.statsmodels,logit_encode,HistGradientBoosting,skipped,"8,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.univariate.statsmodels,logit_encode,LogisticRegression,skipped,"8,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348
+kdd-upselling,Logit.marginal_effect.univariate.statsmodels,logit_encode,RandomForest,skipped,"8,348 dummies in a dense model (limit 1,000)",,,,,,,20000,50000,38,8348,42348

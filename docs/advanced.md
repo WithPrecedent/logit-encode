@@ -33,6 +33,59 @@ one dummy at a time and so, for rows in another non-reference category,
 compares rows with two categories switched on at once. The two agree for
 two-category columns.
 
+## Outcomes with more than two classes
+
+An outcome with K classes is modeled with K - 1 baseline-category logits,
+one for each class `k` against the reference class `r`:
+`log(P(y = k) / P(y = r)) = a[k] + sum of b[k, j, category]`. Each is fit as
+a binary logit on the rows whose class is `k` or `r` (Begg and Gray, 1984).
+Without a penalty, these separate fits estimate the same coefficients as a
+multinomial logit (less efficiently), and they let the sklearn and
+statsmodels backends fit every model the same way, so the backends still
+agree.
+
+The log odds and coefficients for class `k` come from its own logit. The
+marginal effects use all of the logits together: the probability of class
+`k` is `exp(eta[k]) / (1 + sum over classes j of exp(eta[j]))`, with the
+reference class's `eta` fixed at 0, and the marginal effect is the average
+change in that probability from setting the column to a category rather
+than to its reference category. Without a penalty, in a univariate model,
+this is the difference between the category's share of class `k` and the
+reference category's share.
+
+## Standard errors
+
+With `return_uncertainty = True`, each value's standard error comes from
+the inverse of the penalized information matrix of the model it came from,
+`X'WX + ridge * I` (with `W` the weights `w * p * (1 - p)`, and
+`ridge = (1 - l1_ratio) / C` on the dummies only). This is the usual
+approximation for a penalized logit; the L1 part of an elastic net penalty
+is ignored.
+
+The information matrix is restricted to the intercept and one column's
+dummies, holding the other columns' coefficients fixed. A column's dummies
+never share rows, so this is an "arrowhead" matrix whose inverse has a
+closed form. With `a` the intercept's information, `u` a dummy's
+information (which it shares with the intercept), `d = u + ridge`, and
+`s = a - sum(u^2 / d)` over the column's dummies:
+
+* a coefficient's variance is `1 / d + u^2 / (d^2 s)`,
+* the intercept plus a coefficient (the log odds) has variance
+  `1 / d + (1 - u / d)^2 / s`, and
+* the reference category's log odds (the intercept) has variance `1 / s`.
+
+For a univariate model, the restriction changes nothing, so the errors are
+exact: without a penalty, they equal statsmodels' `Logit` standard errors.
+For a joint model, ignoring the information that the columns share is an
+approximation, which understates the errors of columns that overlap. For
+a joint model's log odds, the average of the other columns' terms is
+treated as the intercept. Marginal effects' errors use the delta method,
+with the derivatives of the average change in each class's probability
+with respect to the category's coefficients for every class.
+
+A category the model did not see has no rows, so `u = 0` and its
+coefficient's variance is `1 / ridge`: the spread that the penalty allows.
+
 ## Aggregated fitting
 
 A logit model's log likelihood is a sum over rows, and rows with the same
@@ -65,8 +118,12 @@ cross-fitting folds, in parallel with joblib. Use it with a
 * `__init__` only stores the parameters, and `fit` never changes them (the
   columns that were encoded are in `cols_`).
 * Fitted attributes end with an underscore (`mapping_`, `ordinal_encoder_`,
-  `classes_`, `n_iter_`, `cols_`, `invariant_cols_`, `n_features_in_`, and
-  `feature_names_in_`).
+  `classes_`, `reference_class_`, `modeled_classes_`, `interaction_cols_`,
+  `n_iter_`, `cols_`, `invariant_cols_`, `n_features_in_`, and
+  `feature_names_in_`, plus `error_mapping_` and `count_mapping_` with
+  `return_uncertainty = True`).
+* `get_feature_names_out` names the extra columns that multiclass outcomes,
+  uncertainty, and interactions add, and follows `input_features`.
 * Inputs are validated as scikit-learn validates them, with the same error
   messages, and a DataFrame's column names are checked between `fit` and
   `transform`.

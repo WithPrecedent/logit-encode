@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use logit-encode, please cite it as below."
+title: "logit-encode: Encoding categorical features with logit models"
+abstract: >-
+  A scikit-learn compatible encoder that replaces categories with the log
+  odds, coefficients, or marginal effects from a cross-fitted, penalized
+  logit model of a categorical outcome.
+type: software
+authors:
+  - family-names: Yung
+    given-names: Corey Rayburn
+version: 0.1.0
+date-released: 2026-12-01
+license: Apache-2.0
+repository-code: "https://github.com/WithPrecedent/logit-encode"
+url: "https://WithPrecedent.github.io/logit-encode"
+keywords:
+  - categorical encoding
+  - logistic regression
+  - logit
+  - marginal effects
+  - scikit-learn
+  - target encoding

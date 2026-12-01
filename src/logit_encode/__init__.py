@@ -1,10 +1,10 @@
-"""Encodes categories with values from a logit model of a binary outcome.
+"""Encodes categories with values from a logit model of a categorical outcome.
 
 The values can be the model's coefficients, marginal effects, or log odds.
 
 Contents:
     LogitEncoder: encodes categories with the coefficients, marginal effects,
-        or log odds from a logit model of a binary outcome.
+        or log odds from a logit model of a categorical outcome.
 
 """
 

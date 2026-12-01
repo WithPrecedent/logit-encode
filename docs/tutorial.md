@@ -57,13 +57,15 @@ coefficients of rare categories toward the reference category.
 
 ## Univariate or joint models
 
-With `model = 'univariate'` (the default), each column gets its own logit
-model, so a category's value describes the outcome among all rows with that
-category. With `model = 'joint'`, one logit model has every column's dummies,
-so a category's value is adjusted for the other columns. For example, if
-large items are often red and large items often have the outcome, a
-univariate model credits red for some of the effect of size, while a joint
-model does not.
+With `model = 'joint'` (the default), one logit model has every column's
+dummies, so a category's value is adjusted for the other columns. With
+`model = 'univariate'`, each column gets its own logit model, so a
+category's value describes the outcome among all rows with that category.
+For example, if large items are often red and large items often have the
+outcome, a univariate model credits red for some of the effect of size,
+while a joint model does not. In the [benchmarks](benchmarks.md), joint
+models did better with logistic regression and gradient boosting, and
+univariate models slightly better with random forests.
 
 In a joint model, a category's log odds is its coefficient plus the average
 linear predictor of the other columns, and its marginal effect is averaged
@@ -124,11 +126,73 @@ give the same encodings up to the solvers' tolerances. The sklearn backend
 is much faster for columns with many categories; the statsmodels backend is
 there for users whose workflows are built on statsmodels.
 
+## Outcomes with more than two classes
+
+An outcome with K classes is modeled with K - 1 logits, one for each class
+against a reference class (the most frequent class), so each categorical
+column becomes one column per other class, named `<column>_<class>`:
+
+```python
+y = pd.Series(['no', 'maybe', 'yes', 'no', 'no', 'maybe'] * 50)
+encoder = LogitEncoder().fit(X, y)
+encoder.reference_class_      # 'no'
+encoder.modeled_classes_      # ['maybe', 'yes']
+encoder.get_feature_names_out()
+# ['color_maybe', 'color_yes', 'size_maybe', 'size_yes', 'price']
+```
+
+For class `k`, the log odds and coefficients are on the scale of the log
+odds of class `k` against the reference class, and the marginal effects are
+changes in the probability of class `k`, computed from all of the classes'
+logits together. With two classes, the first class (in sorted order) is the
+reference class and each column stays one column.
+
+## Uncertainty columns
+
+A category with few rows gets an uncertain value. With
+`return_uncertainty = True`, each encoded column is followed by the standard
+error of its value (`<column>_se`, or `<column>_<class>_se`) and the number
+of training rows with the category (`<column>_count`), so a model can trust
+the values of rare categories less:
+
+```python
+encoder = LogitEncoder(return_uncertainty = True)
+encoder.fit(X, y).get_feature_names_out()
+# ['color', 'color_se', 'color_count', 'size', 'size_se', 'size_count',
+#  'price']
+```
+
+A category not seen in fitting gets a count of 0 and the standard error of
+a category with no rows, which comes from the penalty alone. Without a
+penalty (`C = None`), that error is missing. See the
+[Advanced User Guide](advanced.md#standard-errors) for how the errors are
+computed.
+
+## Interactions
+
+`interactions` lists combinations of columns to encode as one more
+categorical column each, so the encoder can capture effects that depend on
+two columns at once:
+
+```python
+encoder = LogitEncoder(interactions = [('color', 'size')])
+encoder.fit(X, y).get_feature_names_out()
+# ['color', 'size', 'price', 'color|size']
+```
+
+Each interaction's values are its columns' values joined by `'|'`, and a
+row with a missing value in any of them has a missing interaction. The
+interaction columns follow the other columns in the output. In a joint
+model, the interaction's values are adjusted for its member columns.
+
 ## Inspecting the encodings
 
-After fitting, `mapping_` holds, for each encoded column, a series from each
-category's ordinal code to its value, and `ordinal_encoder_.category_mapping`
-holds the codes:
+After fitting, `mapping_` holds, for each encoded column, a series (or, for
+more than two classes, a DataFrame with a column per modeled class) from
+each category's ordinal code to its value, and
+`ordinal_encoder_.category_mapping` holds the codes. With
+`return_uncertainty = True`, `error_mapping_` and `count_mapping_` hold the
+standard errors and counts in the same form.
 
 ```python
 codes = encoder.ordinal_encoder_.category_mapping[0]['mapping']
