@@ -3,13 +3,19 @@
 The tables replace everything between `START_MARKER` and `END_MARKER` in
 `DOCS_PAGE`, so the hand-written text around them is kept.
 
+The tables measure each encoder by how far its AUC falls behind the best
+encoder's AUC on the same dataset with the same classifier. Unlike ranks,
+this keeps the size of the differences, which are often too small to matter.
+
     uv run --group benchmarks python -m benchmarks.report
 
 Contents:
     DOCS_PAGE: the documentation page with the results.
     START_MARKER: marks the start of the generated tables.
     END_MARKER: marks the end of the generated tables.
+    NEAR_BEST: largest AUC gap to the best encoder that counts as near best.
     load_results: reads every dataset's scores.
+    display_name: turns an encoder's results name into a readable name.
     build_report: makes the Markdown tables from the scores.
     main: writes the tables into the documentation page.
 
@@ -28,15 +34,21 @@ DOCS_PAGE: pathlib.Path = (
     pathlib.Path(__file__).parent.parent / 'docs' / 'benchmarks.md')
 START_MARKER: str = '<!-- benchmark results start -->'
 END_MARKER: str = '<!-- benchmark results end -->'
+NEAR_BEST: float = 0.005
 
 _CLASSIFIER_NAMES: dict[str, str] = {
     'LogisticRegression': 'Logistic regression',
     'HistGradientBoosting': 'Gradient boosting',
     'RandomForest': 'Random forest'}
-_FAMILY_NAMES: dict[str, str] = {
-    'logit_encode': 'logit-encode',
-    'category_encoders': 'category_encoders',
-    'sklearn': 'scikit-learn'}
+_ENCODING_NAMES: dict[str, str] = {
+    'log_odds': 'log odds',
+    'coefficient': 'coefficients',
+    'marginal_effect': 'marginal effects'}
+# Datasets with at most this many rows go in the "smaller datasets" tables.
+_SMALL_ROWS: int = 7_500
+# Cells that hold numbers (possibly bold, signed, with commas or a percent
+# sign, or a dash for a skipped run), which are aligned right.
+_NUMBER: str = r'\**[-+]?[\d,]*\.?\d+%?\**|—|\d+ of \d+'
 
 
 """ Public Functions """
@@ -63,6 +75,32 @@ def load_results(folder: pathlib.Path = run.RESULTS_FOLDER) -> pd.DataFrame:
     return results
 
 
+def display_name(encoder: str) -> str:
+    """Turns an encoder's results name into a readable name.
+
+    Args:
+        encoder: name in the results, such as 'Logit.log_odds.joint.sklearn'
+            or 'ce.WOE'.
+
+    Returns:
+        A readable name, such as 'Logit log odds, joint' or 'WOE'.
+        `category_encoders` encoders have no prefix, the statsmodels backend
+        is named in parentheses, and uncertainty columns are '+ uncertainty'.
+
+    """
+    parts = encoder.split('.')
+    if parts[0] == 'Logit':
+        name = f'Logit {_ENCODING_NAMES[parts[1]]}, {parts[2]}'
+        if parts[3] == 'statsmodels':
+            name += ' (statsmodels)'
+        if len(parts) > 4:  # noqa: PLR2004
+            name += ' + uncertainty'
+        return name
+    if parts[0] == 'sklearn':
+        return f'sklearn {parts[1]}'
+    return parts[-1]
+
+
 def build_report(results: pd.DataFrame) -> str:
     """Makes the Markdown tables from the scores.
 
@@ -73,19 +111,17 @@ def build_report(results: pd.DataFrame) -> str:
         The Markdown text of the tables.
 
     """
-    auc = _mean_scores(results, 'auc')
-    ranks = _ranks(auc)
+    auc = _mean_scores(results)
     sections = [
+        _reading_guide(),
         _datasets_table(results),
-        _overall_table(results, auc, ranks),
-        _like_for_like_table(auc),
-        _logit_settings_table(ranks),
+        *_summary_tables(results, auc),
+        _logit_settings_tables(auc),
         _uncertainty_table(auc),
-        _head_to_head_table(auc)]
-    for classifier in _CLASSIFIER_NAMES:
-        sections.append(_auc_table(auc, ranks, classifier))
-    sections.append(_skipped_table(results))
-    return '\n\n'.join(sections)
+        _head_to_head_table(auc),
+        _auc_tables(auc, results),
+        _skipped_table(results)]
+    return '\n\n'.join(section for section in sections if section)
 
 
 def main() -> None:
@@ -103,45 +139,61 @@ def main() -> None:
 """ Private Functions """
 
 
-def _auc_table(
-    auc: pd.DataFrame,
-    ranks: pd.DataFrame,
-    classifier: str) -> str:
-    """Makes the table of each encoder's AUC on each dataset.
+def _auc_tables(auc: pd.DataFrame, results: pd.DataFrame) -> str:
+    """Makes the collapsible tables of every encoder's AUC on each dataset.
 
     Args:
-        auc: mean AUC by dataset, encoder, and classifier.
-        ranks: rank by dataset, encoder, and classifier.
-        classifier: classifier to show.
+        auc: mean AUC and gap by dataset, encoder, and classifier.
+        results: scores from `load_results`, for the datasets' sizes.
 
     Returns:
-        A Markdown section with the encoders as rows (best mean rank first),
-        the datasets as columns, and the best AUC of each dataset in bold.
+        A Markdown section with a collapsible block per classifier, each
+        with a table for the smaller and the larger datasets.
 
     """
-    scores = auc[auc['classifier'] == classifier].pivot_table(
-        index = 'encoder',
-        columns = 'dataset',
-        values = 'value',
-        aggfunc = 'first',
-        dropna = False,
-        observed = True)
-    order = (
-        ranks[ranks['classifier'] == classifier]
-        .groupby('encoder')['rank'].mean().sort_values())
-    scores = scores.reindex(order.index)
-    best = scores.max()
-    table = scores.apply(
-        lambda column: column.map(
-            lambda value, top = best[column.name]: _format_auc(value, top)))
-    table.insert(0, 'Mean rank', order.map('{:.1f}'.format))
-    table.index = [f'`{name}`' for name in table.index]
-    title = _CLASSIFIER_NAMES[classifier]
+    sizes = results.drop_duplicates('dataset').set_index('dataset')['n_rows']
+    groups = {
+        'Smaller datasets': [
+            name for name in auc['dataset'].cat.categories
+            if sizes[name] <= _SMALL_ROWS],
+        'Larger datasets': [
+            name for name in auc['dataset'].cat.categories
+            if sizes[name] > _SMALL_ROWS]}
+    blocks = []
+    for classifier, title in _CLASSIFIER_NAMES.items():
+        tables = []
+        for label, names in groups.items():
+            subset = auc[
+                (auc['classifier'] == classifier)
+                & auc['dataset'].isin(names)]
+            scores = subset.pivot_table(
+                index = 'encoder',
+                columns = 'dataset',
+                values = 'value',
+                aggfunc = 'first',
+                dropna = False,
+                observed = True)[names]
+            order = subset.groupby('encoder')['gap'].mean().sort_values()
+            scores = scores.reindex(order.index)
+            best = scores.max()
+            table = scores.apply(
+                lambda column, top = best: column.map(
+                    lambda value, peak = top[column.name]: _format_auc(
+                        value, peak)))
+            table.index = [display_name(name) for name in table.index]
+            table.index.name = 'Encoder'
+            tables.append(
+                f'**{label}**\n\n'
+                f'{_markdown(table)}')
+        body = _indent('\n\n'.join(tables))
+        blocks.append(f'??? info "AUC with {title.lower()}"\n\n{body}')
+    blocks_text = '\n\n'.join(blocks)
     return (
-        f'### AUC with {title.lower()}\n\n'
-        f'Mean AUC over the folds. The best on each dataset is in bold, and '
-        f'"—" marks a skipped run.\n\n'
-        f'{table.to_markdown(colalign = ["left"] * (table.shape[1] + 1))}')
+        '### AUC on each dataset\n\n'
+        'Mean AUC over the five folds. The best on each dataset is in bold, '
+        'and "—" marks a skipped or failed run. Encoders are listed from '
+        'smallest to largest average gap to the best. Click a classifier to '
+        f'open its tables.\n\n{blocks_text}')
 
 
 def _datasets_table(results: pd.DataFrame) -> str:
@@ -155,7 +207,8 @@ def _datasets_table(results: pd.DataFrame) -> str:
 
     """
     specs = {spec.name: spec for spec in datasets.DATASETS}
-    first = results.drop_duplicates('dataset').set_index('dataset')
+    first = results.drop_duplicates('dataset').sort_values(
+        'dataset').set_index('dataset')
     rows = []
     for name, row in first.iterrows():
         spec = specs[str(name)]
@@ -166,9 +219,8 @@ def _datasets_table(results: pd.DataFrame) -> str:
             'Rows used': f'{int(row["n_rows"]):,}',
             'Rows': f'{int(row["n_rows_full"]):,}',
             'Categorical columns': int(row['n_categorical']),
-            'Most categories': f'{int(row["max_levels"]):,}',
-            'All categories': f'{int(row["total_levels"]):,}'})
-    table = pd.DataFrame(rows).to_markdown(index = False)
+            'Most categories': f'{int(row["max_levels"]):,}'})
+    table = _markdown(pd.DataFrame(rows), index = False)
     return f'### Datasets\n\n{table}'
 
 
@@ -189,11 +241,54 @@ def _format_auc(value: float, best: float) -> str:
     return f'**{text}**' if text == f'{best:.3f}' else text
 
 
+def _gap_summary(
+    frame: pd.DataFrame,
+    by: str,
+    seconds: pd.Series | None = None) -> pd.DataFrame:
+    """Summarizes the gaps to the best encoder, by encoder or setting.
+
+    Args:
+        frame: rows of `_mean_scores` that ran.
+        by: column to group by.
+        seconds: median seconds to encode a fold, by `by`, or None.
+
+    Returns:
+        A table with the mean AUC, the average gap to the best (overall and
+        by classifier), and the share of runs within `NEAR_BEST` of the
+        best, sorted from smallest to largest average gap.
+
+    """
+    by_classifier = frame.pivot_table(
+        index = by,
+        columns = 'classifier',
+        values = 'gap',
+        aggfunc = 'mean',
+        observed = True)
+    groups = frame.groupby(by)
+    table = pd.DataFrame({
+        'Mean AUC': groups['value'].mean(),
+        'Behind best': groups['gap'].mean()})
+    for classifier, title in _CLASSIFIER_NAMES.items():
+        table[title] = by_classifier[classifier]
+    table['Near best'] = groups['gap'].apply(
+        lambda gaps: (gaps <= NEAR_BEST + 1e-12).mean())
+    if seconds is not None:
+        table['Seconds'] = seconds
+    table = table.sort_values('Behind best')
+    table['Mean AUC'] = table['Mean AUC'].map('{:.3f}'.format)
+    for column in ['Behind best', *_CLASSIFIER_NAMES.values()]:
+        table[column] = table[column].map('{:.3f}'.format)
+    table['Near best'] = table['Near best'].map('{:.0%}'.format)
+    if seconds is not None:
+        table['Seconds'] = table['Seconds'].map('{:.1f}'.format)
+    return table
+
+
 def _head_to_head_table(auc: pd.DataFrame) -> str:
     """Compares the best `LogitEncoder` with the best other encoder.
 
     Args:
-        auc: mean AUC by dataset, encoder, and classifier.
+        auc: mean AUC and gap by dataset, encoder, and classifier.
 
     Returns:
         A Markdown section with one row per dataset and classifier.
@@ -209,14 +304,18 @@ def _head_to_head_table(auc: pd.DataFrame) -> str:
             continue
         best_logit = logit.loc[logit['value'].idxmax()]
         best_other = other.loc[other['value'].idxmax()]
+        difference = round(best_logit['value'], 3) - round(
+            best_other['value'], 3)
         rows.append({
             'Dataset': dataset,
             'Classifier': _CLASSIFIER_NAMES[str(classifier)],
-            'Best LogitEncoder': f'`{best_logit["encoder"]}`',
+            'Best LogitEncoder': display_name(best_logit['encoder']),
             'AUC': f'{best_logit["value"]:.3f}',
-            'Best category_encoders': f'`{best_other["encoder"]}`',
+            'Best category_encoders': display_name(best_other['encoder']),
             'AUC ': f'{best_other["value"]:.3f}',
-            'Difference': f'{best_logit["value"] - best_other["value"]:+.3f}'})
+            'Difference': (
+                '0.000' if abs(difference) < 0.0005  # noqa: PLR2004
+                else f'{difference:+.3f}')})
     table = pd.DataFrame(rows)
     differences = table['Difference'].astype(float)
     wins = int((differences > 0).sum())
@@ -226,108 +325,275 @@ def _head_to_head_table(auc: pd.DataFrame) -> str:
         f'The best `LogitEncoder` setting beats the best `category_encoders` '
         f'encoder in {wins} of {len(table)} dataset and classifier pairs '
         f'(and ties in {ties}), with a median difference of '
-        f'{differences.median():+.3f} AUC. Picking the best of '
+        f'{abs(differences.median()):.3f} AUC. Picking the best of '
         f'{counts["logit_encode"]} settings after the fact flatters '
         f'`LogitEncoder`, just as picking the best of '
         f'{counts["category_encoders"]} encoders flatters '
         f'`category_encoders`.')
+    body = _indent(_markdown(table, index = False))
     return (
-        f'### Best LogitEncoder against the best category_encoders encoder'
-        f'\n\n{summary}\n\n{table.to_markdown(index = False)}')
+        '### Best LogitEncoder against the best category_encoders encoder'
+        f'\n\n{summary}\n\n'
+        f'??? info "Each dataset and classifier"\n\n{body}')
 
 
-def _like_for_like_table(auc: pd.DataFrame) -> str:
-    """Ranks encoders separately on datasets with and without skipped runs.
-
-    On the datasets where every encoder ran, every encoder is ranked. On the
-    datasets where some encoders were skipped (those with thousands of
-    categories) or failed, the encoders that ran on all of them are
-    ranked. So every
-    encoder in a table is ranked on the same datasets.
+def _indent(text: str) -> str:
+    """Indents text by four spaces, to put it in a collapsible block.
 
     Args:
-        auc: mean AUC by dataset, encoder, and classifier.
+        text: Markdown text.
 
     Returns:
-        A Markdown section with the two rankings side by side.
+        The text with every non-empty line indented.
 
     """
-    wide = auc.pivot_table(
-        index = ['dataset', 'classifier'],
-        columns = 'encoder',
-        values = 'value',
-        aggfunc = 'first',
-        dropna = False,
-        observed = True)
-    complete = wide.notna().all(axis = 1).groupby(
-        level = 'dataset', observed = True).transform('all')
-    sections = []
-    for label, subset in (
-            ('datasets where every encoder ran', wide[complete]),
-            ('datasets with skipped or failed runs', wide[~complete])):
-        rows = subset.dropna(axis = 1)
-        if rows.empty:
-            continue
-        names = sorted(rows.index.get_level_values(0).unique().astype(str))
-        table = pd.DataFrame({
-            'Mean rank': rows.rank(axis = 1, ascending = False).mean(),
-            'Mean AUC': rows.mean()}).sort_values('Mean rank')
-        table['Mean rank'] = table['Mean rank'].map('{:.1f}'.format)
-        table['Mean AUC'] = table['Mean AUC'].map('{:.3f}'.format)
-        table.index = [f'`{name}`' for name in table.index]
-        sections.append(
-            f'**{len(names)} {label}** ({", ".join(names)}), with all '
-            f'three classifiers:\n\n{table.to_markdown()}')
-    tables = '\n\n'.join(sections)
+    return '\n'.join(
+        f'    {line}' if line else line for line in text.split('\n'))
+
+
+def _left_out_note(encoders: set[str]) -> str:
+    """Describes the encoders left out of a summary table.
+
+    Args:
+        encoders: results names of the encoders left out.
+
+    Returns:
+        A sentence naming them, with the statsmodels `LogitEncoder` settings
+        grouped together, or '' if none were left out.
+
+    """
+    if not encoders:
+        return ''
+    statsmodels_settings = [
+        name for name in encoders if name.endswith('.statsmodels')]
+    names = sorted(
+        display_name(name) for name in encoders
+        if name not in statsmodels_settings)
+    if statsmodels_settings:
+        names.append('the statsmodels LogitEncoder settings')
+    listed = names[0]
+    if len(names) > 1:
+        listed = f'{", ".join(names[:-1])}, and {names[-1]}'
     return (
-        '### Like-for-like rankings\n\n'
-        'These rankings compare each encoder only on datasets that every '
-        'ranked encoder ran on.\n\n'
-        f'{tables}')
+        ' Encoders that did not run on all of them are left out: '
+        f'{listed}.')
 
 
-def _logit_settings_table(ranks: pd.DataFrame) -> str:
+def _logit_settings_tables(auc: pd.DataFrame) -> str:
     """Compares `LogitEncoder`'s encodings, models, and backends.
 
+    The encodings and models are compared with the sklearn backend, which
+    ran on every dataset. The backends are compared on the datasets where
+    the statsmodels backend ran.
+
     Args:
-        ranks: rank by dataset, encoder, and classifier.
+        auc: mean AUC and gap by dataset, encoder, and classifier.
 
     Returns:
-        A Markdown section with the mean rank of each setting, by classifier.
+        A Markdown section with the average gap to the best encoder of each
+        setting, by classifier.
 
     """
-    logit = ranks[ranks['family'] == 'logit_encode'].copy()
-    # Only the settings without extra columns are compared here.
-    logit = logit[~logit['encoder'].str.endswith('.uncertainty')]
+    logit = auc[
+        (auc['family'] == 'logit_encode')
+        & ~auc['encoder'].str.endswith('.uncertainty')].dropna(
+            subset = ['value']).copy()
     parts = logit['encoder'].str.split('.', expand = True)
-    logit['Encoding'] = parts[1]
+    logit['Encoding'] = parts[1].map(_ENCODING_NAMES)
     logit['Model'] = parts[2]
     logit['Backend'] = parts[3]
+    sklearn = logit[logit['Backend'] == 'sklearn']
+    statsmodels_runs = logit[logit['Backend'] == 'statsmodels']
+    shared = logit[logit['dataset'].isin(statsmodels_runs['dataset'])]
     sections = []
-    for setting in ('Encoding', 'Model', 'Backend'):
-        table = logit.pivot_table(
-            index = setting,
-            columns = 'classifier',
-            values = 'rank',
-            aggfunc = 'mean',
-            observed = True)
-        table = table[list(_CLASSIFIER_NAMES)].rename(
-            columns = _CLASSIFIER_NAMES)
-        table['All'] = logit.groupby(setting)['rank'].mean()
-        sections.append(table.map('{:.1f}'.format).to_markdown())
+    for setting, frame in (
+            ('Encoding', sklearn),
+            ('Model', sklearn),
+            ('Backend', shared)):
+        table = _gap_summary(frame, setting).drop(columns = 'Mean AUC')
+        sections.append(_markdown(table))
     tables = '\n\n'.join(sections)
     return (
         '### LogitEncoder settings\n\n'
-        'Mean rank (among all encoders) of the `LogitEncoder` runs with each '
-        'encoding, model, and backend.\n\n'
-        f'{tables}')
+        'The average gap to the best encoder (of any library) for the '
+        '`LogitEncoder` settings with each encoding, model, and backend. '
+        'Encodings and models are compared with the sklearn backend on all '
+        'of the datasets; backends are compared on the datasets where '
+        f'statsmodels ran.\n\n{tables}')
+
+
+def _markdown(table: pd.DataFrame, index: bool = True) -> str:
+    """Writes a table as Markdown, keeping its numbers as formatted.
+
+    tabulate would otherwise parse formatted numbers and drop their trailing
+    zeros (writing '0.010' as '0.01').
+
+    Args:
+        table: table whose cells are already formatted as text.
+        index: whether to write the index as the first column.
+
+    Returns:
+        The Markdown table, with columns of numbers aligned right and the
+        others aligned left.
+
+    """
+    columns = [table[column].astype(str) for column in table.columns]
+    if index:
+        columns.insert(0, pd.Series(table.index.astype(str)))
+    align = [
+        'right' if column.str.fullmatch(_NUMBER).all() else 'left'
+        for column in columns]
+    text: str = table.to_markdown(
+        index = index,
+        disable_numparse = True,
+        colalign = align)
+    return text
+
+
+def _mean_scores(results: pd.DataFrame) -> pd.DataFrame:
+    """Averages the AUC over the folds and finds the gap to the best.
+
+    Args:
+        results: scores from `load_results`.
+
+    Returns:
+        One row per dataset, encoder, and classifier, with the mean AUC in
+        'value' (NaN for skipped or failed runs), its gap to the best mean
+        AUC on that dataset with that classifier in 'gap', and the
+        encoder's family.
+
+    """
+    ok = results[results['status'] == 'ok']
+    means = ok.groupby(
+        ['dataset', 'encoder', 'classifier'],
+        observed = True)['auc'].mean()
+    keys = results[['dataset', 'encoder', 'classifier', 'family']]
+    keys = keys.drop_duplicates()
+    frame = keys.merge(
+        means.rename('value').reset_index(),
+        on = ['dataset', 'encoder', 'classifier'],
+        how = 'left')
+    frame['dataset'] = pd.Categorical(
+        frame['dataset'],
+        categories = results['dataset'].cat.categories,
+        ordered = True)
+    best = frame.groupby(
+        ['dataset', 'classifier'],
+        observed = True)['value'].transform('max')
+    frame['gap'] = best - frame['value']
+    return frame
+
+
+def _reading_guide() -> str:
+    """Explains the measures in the tables.
+
+    Returns:
+        A Markdown section that defines the tables' columns.
+
+    """
+    return (
+        '### How to read the tables\n\n'
+        "* **Behind best** is how far an encoder's AUC falls short of the "
+        "best encoder's AUC on the same dataset with the same classifier, "
+        'averaged over the datasets and classifiers. 0 means it was always '
+        'the best; 0.010 means it was 0.01 AUC behind on average. The three '
+        'columns after it break it down by classifier.\n'
+        '* **Near best** is the share of datasets and classifiers on which '
+        f'an encoder was within {NEAR_BEST} AUC of the best, a difference '
+        'too small to matter in most uses.\n'
+        '* **Seconds** is the median time to fit the encoder and encode one '
+        'fold.\n'
+        '* Names starting with "Logit" are `LogitEncoder` settings (with the '
+        'sklearn backend unless "statsmodels" is named), "sklearn Target" '
+        "is scikit-learn's `TargetEncoder`, and the other names are "
+        '`category_encoders` encoders.')
+
+
+def _skipped_table(results: pd.DataFrame) -> str:
+    """Lists the skipped and failed runs, in a collapsible block.
+
+    Args:
+        results: scores from `load_results`.
+
+    Returns:
+        A Markdown section with one row per encoder and dataset that did not
+        run, and why.
+
+    """
+    missing = results[results['status'] != 'ok']
+    if missing.empty:
+        return '### Skipped runs\n\nEvery encoder ran on every dataset.'
+    missing = missing.drop_duplicates(['dataset', 'encoder'])
+    rows = missing.assign(
+        message = missing['message'].fillna('').str.slice(0, 120),
+        encoder = missing['encoder'].map(display_name))
+    table = rows[['dataset', 'encoder', 'status', 'message']].rename(
+        columns = str.capitalize)
+    table = table.sort_values(['Dataset', 'Encoder'])
+    body = _indent(_markdown(table, index = False))
+    return (
+        '### Skipped runs\n\n'
+        f'??? info "Encoders that were skipped or failed"\n\n{body}')
+
+
+def _summary_tables(results: pd.DataFrame, auc: pd.DataFrame) -> list[str]:
+    """Summarizes every encoder on datasets that every listed encoder ran.
+
+    The datasets are split into those where every encoder ran and those
+    where some were skipped or failed (the ones with thousands of
+    categories). In each table, every encoder is measured on the same
+    datasets, so the tables are fair comparisons.
+
+    Args:
+        results: scores from `load_results`.
+        auc: mean AUC and gap by dataset, encoder, and classifier.
+
+    Returns:
+        A Markdown section for each group of datasets.
+
+    """
+    ok = results[results['status'] == 'ok']
+    seconds_by_run = ok.groupby(
+        ['dataset', 'encoder', 'fold'],
+        observed = True)['encode_seconds'].first().reset_index()
+    ran = auc.dropna(subset = ['value'])
+    expected = auc.groupby('dataset', observed = True)['encoder'].nunique()
+    complete = ran.groupby(['dataset', 'classifier'], observed = True)[
+        'encoder'].nunique().groupby('dataset', observed = True).min()
+    complete_names = [
+        name for name in complete.index if complete[name] == expected[name]]
+    sections = []
+    for title, names in (
+            ('Datasets where every encoder ran', complete_names),
+            ('Datasets where some encoders were skipped or failed',
+             [name for name in complete.index
+              if name not in complete_names])):
+        if not names:
+            continue
+        subset = ran[ran['dataset'].isin(names)]
+        runs = subset.groupby('encoder').size()
+        everywhere = runs[runs == runs.max()].index
+        subset = subset[subset['encoder'].isin(everywhere)]
+        seconds = seconds_by_run[
+            seconds_by_run['dataset'].isin(names)
+            & seconds_by_run['encoder'].isin(everywhere)].groupby(
+                'encoder')['encode_seconds'].median()
+        table = _gap_summary(subset, 'encoder', seconds)
+        table.index = [display_name(name) for name in table.index]
+        table.index.name = 'Encoder'
+        note = _left_out_note(set(ran['encoder']) - set(everywhere))
+        sections.append(
+            f'### {title}\n\n'
+            f'{len(names)} datasets ({", ".join(map(str, names))}), with '
+            f'all three classifiers.{note}\n\n{_markdown(table)}')
+    return sections
 
 
 def _uncertainty_table(auc: pd.DataFrame) -> str:
     """Compares `LogitEncoder` with and without uncertainty columns.
 
     Args:
-        auc: mean AUC by dataset, encoder, and classifier.
+        auc: mean AUC and gap by dataset, encoder, and classifier.
 
     Returns:
         A Markdown section with, for each setting that was also run with
@@ -352,146 +618,22 @@ def _uncertainty_table(auc: pd.DataFrame) -> str:
             by_classifier = differences.xs(
                 classifier, level = 'classifier')
             rows.append({
-                'Setting': f'`{base}`',
+                'Setting': display_name(base),
                 'Classifier': title,
                 'Higher AUC': (
                     f'{int((by_classifier > 0).sum())} of '
                     f'{len(by_classifier)}'),
-                'Mean difference': f'{by_classifier.mean():+.4f}',
-                'Largest gain': f'{by_classifier.max():+.4f}',
-                'Largest loss': f'{by_classifier.min():+.4f}'})
+                'Mean change': f'{by_classifier.mean():+.3f}',
+                'Largest gain': f'{by_classifier.max():+.3f}',
+                'Largest loss': f'{by_classifier.min():+.3f}'})
     if not rows:
         return ''
-    table = pd.DataFrame(rows).to_markdown(index = False)
+    table = _markdown(pd.DataFrame(rows), index = False)
     return (
         '### Uncertainty columns\n\n'
-        'The AUC with `return_uncertainty = True` (which adds each '
-        "value's standard error and each category's count) minus the AUC "
-        'without, on each dataset.\n\n'
-        f'{table}')
-
-
-def _mean_scores(results: pd.DataFrame, score: str) -> pd.DataFrame:
-    """Averages a score over the folds.
-
-    Args:
-        results: scores from `load_results`.
-        score: column of the score to average.
-
-    Returns:
-        One row per dataset, encoder, and classifier, with the mean score in
-        'value' (NaN for skipped or failed runs) and the encoder's family.
-
-    """
-    ok = results[results['status'] == 'ok']
-    means = ok.groupby(
-        ['dataset', 'encoder', 'classifier'],
-        observed = True)[score].mean()
-    keys = results[['dataset', 'encoder', 'classifier', 'family']]
-    keys = keys.drop_duplicates()
-    frame = keys.merge(
-        means.rename('value').reset_index(),
-        on = ['dataset', 'encoder', 'classifier'],
-        how = 'left')
-    frame['dataset'] = pd.Categorical(
-        frame['dataset'],
-        categories = results['dataset'].cat.categories,
-        ordered = True)
-    return frame
-
-
-def _overall_table(
-    results: pd.DataFrame,
-    auc: pd.DataFrame,
-    ranks: pd.DataFrame) -> str:
-    """Makes the table that ranks every encoder.
-
-    Args:
-        results: scores from `load_results`.
-        auc: mean AUC by dataset, encoder, and classifier.
-        ranks: rank by dataset, encoder, and classifier.
-
-    Returns:
-        A Markdown section with one row per encoder, best mean rank first.
-
-    """
-    by_classifier = ranks.pivot_table(
-        index = 'encoder',
-        columns = 'classifier',
-        values = 'rank',
-        aggfunc = 'mean')
-    table = pd.DataFrame({
-        'Library': ranks.groupby('encoder')['family'].first().map(
-            _FAMILY_NAMES),
-        'Mean rank': ranks.groupby('encoder')['rank'].mean()})
-    for classifier, title in _CLASSIFIER_NAMES.items():
-        table[title] = by_classifier[classifier]
-    table['Mean AUC'] = auc.groupby('encoder')['value'].mean()
-    ok = results[results['status'] == 'ok']
-    encode_seconds = ok.groupby(['encoder', 'dataset', 'fold'],
-                                observed = True)['encode_seconds'].first()
-    table['Median encode seconds'] = encode_seconds.groupby('encoder').median()
-    table['Datasets run'] = ranks.groupby('encoder')['dataset'].nunique()
-    table = table.sort_values('Mean rank')
-    for column in ['Mean rank', *_CLASSIFIER_NAMES.values()]:
-        table[column] = table[column].map('{:.1f}'.format)
-    table['Mean AUC'] = table['Mean AUC'].map('{:.3f}'.format)
-    table['Median encode seconds'] = table['Median encode seconds'].map(
-        '{:.2f}'.format)
-    table.index = [f'`{name}`' for name in table.index]
-    n_datasets = results['dataset'].nunique()
-    return (
-        '### Overall ranking\n\n'
-        f'Encoders are ranked by mean AUC on each of the {n_datasets} '
-        f'datasets with each of the {len(_CLASSIFIER_NAMES)} classifiers '
-        '(1 is best), and the ranks are averaged. An encoder skipped on a '
-        'dataset is ranked only on the datasets it ran on, which flatters '
-        'the one-column-per-category encoders, since they are skipped on '
-        'the hardest (high-cardinality) datasets. "Mean AUC" has the same '
-        'caveat.\n\n'
-        f'{table.to_markdown()}')
-
-
-def _ranks(auc: pd.DataFrame) -> pd.DataFrame:
-    """Ranks the encoders on each dataset with each classifier.
-
-    Args:
-        auc: mean AUC by dataset, encoder, and classifier.
-
-    Returns:
-        The rows of `auc` that ran, with each encoder's 'rank' (1 is the
-        highest AUC; ties share their average rank).
-
-    """
-    ranks = auc.dropna(subset = ['value']).copy()
-    ranks['rank'] = ranks.groupby(
-        ['dataset', 'classifier'],
-        observed = True)['value'].rank(ascending = False, method = 'average')
-    return ranks
-
-
-def _skipped_table(results: pd.DataFrame) -> str:
-    """Lists the skipped and failed runs.
-
-    Args:
-        results: scores from `load_results`.
-
-    Returns:
-        A Markdown section with one row per encoder and dataset that did not
-        run, and why.
-
-    """
-    missing = results[results['status'] != 'ok']
-    if missing.empty:
-        return '### Skipped runs\n\nEvery encoder ran on every dataset.'
-    missing = missing.drop_duplicates(['dataset', 'encoder'])
-    rows = missing.assign(
-        message = missing['message'].fillna('').str.slice(0, 120))
-    table = rows[['dataset', 'encoder', 'status', 'message']].rename(
-        columns = str.capitalize)
-    table['Encoder'] = '`' + table['Encoder'] + '`'
-    table = table.sort_values(['Dataset', 'Encoder'])
-    return f'### Skipped runs\n\n{table.to_markdown(index = False)}'
+        'The change in AUC from `return_uncertainty = True` (which adds each '
+        "value's standard error and each category's count), on each "
+        f'dataset.\n\n{table}')
 
 
 if __name__ == '__main__':

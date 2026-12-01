@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 <!-- insertion marker -->
 
+## Unreleased
+
+* Measured the benchmark encoders by how far their AUC falls behind the
+  best encoder's (and how often they are within 0.005 of it) instead of by
+  mean rank, which hid how small most differences are.
+* Made the benchmark tables easier to read: plain names that wrap between
+  words, summary tables that compare encoders on the same datasets,
+  collapsible per-dataset tables split by dataset size, and tighter cells
+  so the tables fit without scrolling sideways.
+
 ## 0.1.0
 
 * Added `LogitEncoder`, which encodes categorical features with the log
