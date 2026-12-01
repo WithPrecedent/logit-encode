@@ -1,0 +1,33 @@
+{
+  "template": "https://github.com/WithPrecedent/snickerdoodle",
+  "commit": "159a55e9b749ac22053ef58f2a3ff96b139703ef",
+  "checkout": null,
+  "context": {
+    "cookiecutter": {
+      "project_name": "logit-encode",
+      "package_name": "logit-encode",
+      "repo_name": "logit_encode",
+      "author_name": "Corey Rayburn Yung",
+      "author_email": "coreyrayburnyung@gmail.com",
+      "github_user": "WithPrecedent",
+      "description": "Encode categorical features with coefficients, marginal effects, or log odds from a logit model",
+      "version": "0.0.1",
+      "url": "https://github.com/WithPrecedent/logit-encode",
+      "development_status": "Development Status :: 3 - Alpha",
+      "license": "Apache Software License 2.0",
+      "badge_style": "for-the-badge",
+      "github_actions": true,
+      "pre_commit": true,
+      "dependabot": true,
+      "mkdocs": true,
+      "mypy": true,
+      "pypi": true,
+      "code_coverage": true,
+      "commit_to_github": false,
+      "virtual_environment": false,
+      "_template": "https://github.com/WithPrecedent/snickerdoodle",
+      "_commit": "159a55e9b749ac22053ef58f2a3ff96b139703ef"
+    }
+  },
+  "directory": null
+}
