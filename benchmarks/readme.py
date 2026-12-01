@@ -20,7 +20,8 @@ Contents:
     THEMES: the light and dark themes.
     comparison_encoders: picks the encoders to compare.
     comparison_section: makes the README's comparison text and table.
-    plot_comparison: draws the comparison as one panel per dataset.
+    plot_comparison: draws the comparison as a grid of dot plots, one per
+        dataset.
     main: writes the README section and the plots.
 
 """
@@ -35,6 +36,7 @@ import matplotlib as mpl
 mpl.use('Agg')
 
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 from matplotlib.lines import Line2D
 from matplotlib.ticker import FormatStrFormatter, MaxNLocator
@@ -63,8 +65,8 @@ _FAMILIES: dict[str, str] = {
 _WORDS: dict[int, str] = dict(enumerate(
     ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight',
      'nine', 'ten']))
-# Each library's marker shapes, in order of mean AUC within the library.
-_MARKERS: tuple[str, ...] = ('o', 's', 'D', '^', 'v')
+# Panels per row of the plot.
+_GRID_COLUMNS: int = 3
 
 
 @dataclasses.dataclass(frozen = True)
@@ -195,7 +197,8 @@ def comparison_section(
         'averaged over five cross-validation folds and three classifiers '
         '(logistic regression, gradient boosting, and random forest); '
         'higher is better. Each dataset has its own scale, since some are '
-        'much harder to predict than others.\n\n'
+        'much harder to predict than others. The `LogitEncoder` settings '
+        "shown all use the joint model (the default).\n\n"
         f'{picture}\n\n'
         f'{report.markdown_table(table)}\n\n'
         f'The [benchmarks]({_DOCS_URL}) compare every encoder, including on '
@@ -208,11 +211,11 @@ def plot_comparison(
     names: list[str],
     encoders: list[str],
     theme: Theme) -> plt.Figure:
-    """Draws the comparison as one panel per dataset.
+    """Draws the comparison as a grid of dot plots, one per dataset.
 
-    Each panel shows one dot per encoder at the same horizontal position in
-    every panel, grouped by library. Each library has one color, and each
-    encoder within it a marker shape.
+    Each panel has one row per encoder, named on the left of each row of
+    panels and in the same order (highest mean AUC first) in every panel,
+    and its own AUC scale. Each library has one color.
 
     Args:
         auc: mean AUC by dataset, encoder, and classifier.
@@ -228,42 +231,52 @@ def plot_comparison(
     means = subset.groupby(['dataset', 'encoder'], observed = True)[
         'value'].mean()
     families = subset.groupby('encoder')['family'].first()
-    styles = _styles(encoders, families, theme)
+    order = list(
+        subset.groupby('encoder')['value'].mean().sort_values(
+            ascending = False).index)
+    labels = _row_labels(order)
+    rows = np.arange(len(order))[::-1]
     plt.rcParams['font.family'] = ['Segoe UI', 'Arial', 'DejaVu Sans']
+    n_rows = int(np.ceil(len(names) / _GRID_COLUMNS))
     figure, axes = plt.subplots(
-        1, len(names),
-        figsize = (1.5 * len(names), 5.4),
-        facecolor = theme.surface)
-    for axis, name in zip(axes, names, strict = True):
+        n_rows, _GRID_COLUMNS,
+        figsize = (10.0, 2.75 * n_rows + 1.3),
+        sharey = True,
+        facecolor = theme.surface,
+        squeeze = False)
+    colors = [theme.library_colors[families[name]] for name in order]
+    for index, axis in enumerate(axes.flat):
+        if index >= len(names):
+            axis.set_visible(False)
+            continue
+        name = names[index]
+        values = [means[(name, encoder)] for encoder in order]
         axis.set_facecolor(theme.surface)
-        for encoder in encoders:
-            style = styles[encoder]
-            axis.plot(
-                style['x'], means[(name, encoder)],
-                linestyle = 'none',
-                marker = style['marker'],
-                markersize = 10,
-                markerfacecolor = style['color'],
-                markeredgecolor = theme.surface,
-                markeredgewidth = 1.5,
-                zorder = 3)
+        for row in rows:
+            axis.axhline(row, color = theme.grid, linewidth = 0.8, zorder = 0)
+        axis.scatter(
+            values, rows,
+            s = 70,
+            c = colors,
+            edgecolors = theme.surface,
+            linewidths = 1.5,
+            zorder = 3)
         _style_axis(axis, name, theme)
-        positions = [float(style['x']) for style in styles.values()]
-        axis.set_xlim(min(positions) - 0.7, max(positions) + 0.7)
+        axis.set_yticks(rows, labels)
+        axis.set_ylim(-0.6, len(order) - 0.4)
     figure.text(
-        0.01, 0.975,
+        0.012, 0.99,
         'Mean AUC on the nine datasets where every encoder ran',
-        color = theme.text, fontsize = 17, fontweight = 'bold',
-        va = 'top')
+        color = theme.text, fontsize = 16, fontweight = 'bold', va = 'top')
     figure.text(
-        0.01, 0.905,
-        'Averaged over five folds and three classifiers. Higher is better; '
-        'each dataset has its own scale.',
-        color = theme.secondary, fontsize = 13, va = 'top')
-    _add_legends(figure, encoders, families, styles, theme)
+        0.012, 0.955,
+        'Averaged over five folds and three classifiers. Higher (further '
+        'right) is better; each dataset has its own scale.',
+        color = theme.secondary, fontsize = 11.5, va = 'top')
+    _add_library_key(figure, families, theme)
     figure.subplots_adjust(
-        left = 0.04, right = 0.985, top = 0.6, bottom = 0.04,
-        wspace = 0.55)
+        left = 0.2, right = 0.975, top = 0.865, bottom = 0.04,
+        wspace = 0.12, hspace = 0.42)
     return figure
 
 
@@ -283,7 +296,7 @@ def main() -> None:
     for theme in THEMES:
         figure = plot_comparison(auc, names, encoders, theme)
         path = IMAGE_FOLDER / f'comparison-{theme.name}.png'
-        figure.savefig(path, dpi = 200, facecolor = theme.surface)
+        figure.savefig(path, dpi = 160, facecolor = theme.surface)
         plt.close(figure)
     print(f'Wrote {README} and the plots in {IMAGE_FOLDER}')  # noqa: T201
 
@@ -291,79 +304,66 @@ def main() -> None:
 """ Private Functions """
 
 
-def _add_legends(
+def _add_library_key(
     figure: plt.Figure,
-    encoders: list[str],
     families: pd.Series,
-    styles: dict[str, dict[str, object]],
     theme: Theme) -> None:
-    """Adds one legend per library, side by side below the title.
+    """Adds a key to the libraries' colors below the title.
 
     Args:
         figure: the figure.
-        encoders: encoders in the comparison.
         families: library of each encoder.
-        styles: position, marker, and color of each encoder.
         theme: colors for a light or dark plot.
 
     """
-    left = 0.008
-    renderer = figure.canvas.get_renderer()
-    for family, library in _FAMILIES.items():
-        members = [name for name in encoders if families[name] == family]
-        handles = [
-            Line2D(
-                [], [],
-                linestyle = 'none',
-                marker = styles[name]['marker'],
-                markersize = 10,
-                markerfacecolor = styles[name]['color'],
-                markeredgecolor = theme.surface,
-                markeredgewidth = 1.5)
-            for name in members]
-        labels = [_legend_label(name) for name in members]
-        title = library
-        # Settings that share a model name it once, in the legend's title.
-        models = {label.split(', ')[-1] for label in labels if ', ' in label}
-        if len(models) == 1 and all(', ' in label for label in labels):
-            model = models.pop()
-            labels = [label.removesuffix(f', {model}') for label in labels]
-            title = f'{title} ({model} model)'
-        legend = figure.legend(
-            handles, labels,
-            title = title,
-            loc = 'upper left',
-            bbox_to_anchor = (left, 0.83),
-            ncol = len(members),
-            frameon = False,
-            fontsize = 12.5,
-            title_fontsize = 12.5,
-            handletextpad = 0.3,
-            columnspacing = 0.8,
-            alignment = 'left',
-            labelcolor = theme.secondary)
-        legend.get_title().set_color(theme.text)
-        legend.get_title().set_fontweight('bold')
-        width = legend.get_window_extent(renderer).width
-        left += width / figure.bbox.width + 0.015
+    present = [family for family in _FAMILIES if family in set(families)]
+    handles = [
+        Line2D(
+            [], [],
+            linestyle = 'none',
+            marker = 'o',
+            markersize = 9,
+            markerfacecolor = theme.library_colors[family],
+            markeredgecolor = theme.surface)
+        for family in present]
+    figure.legend(
+        handles, [_FAMILIES[family] for family in present],
+        loc = 'upper left',
+        bbox_to_anchor = (0.004, 0.93),
+        ncol = len(present),
+        frameon = False,
+        fontsize = 11.5,
+        handletextpad = 0.2,
+        columnspacing = 1.4,
+        labelcolor = theme.text)
 
 
-def _legend_label(encoder: str) -> str:
-    """Returns an encoder's label within its library's legend.
+def _row_labels(encoders: list[str]) -> list[str]:
+    """Returns short row labels for the encoders.
+
+    `LogitEncoder` settings that share a model drop its name (the README
+    section says which model they use), and scikit-learn's encoder is named
+    as in its library.
 
     Args:
-        encoder: name in the results.
+        encoders: results names of the encoders.
 
     Returns:
-        The name without its library's prefix, such as 'coefficients,
-        joint' for a `LogitEncoder` setting or 'TargetEncoder' for
-        scikit-learn's.
+        A label for each encoder.
 
     """
-    if encoder == 'sklearn.Target':
-        return 'TargetEncoder'
-    name = report.display_name(encoder)
-    return name.removeprefix('Logit ')
+    names = [report.display_name(encoder) for encoder in encoders]
+    logit = [name for name in names if name.startswith('Logit ')]
+    models = {name.split(', ')[-1] for name in logit if ', ' in name}
+    labels = []
+    for encoder, name in zip(encoders, names, strict = True):
+        if encoder == 'sklearn.Target':
+            labels.append('sklearn TargetEncoder')
+        elif name.startswith('Logit ') and len(models) == 1:
+            labels.append(name.rsplit(', ', 1)[0])
+        else:
+            labels.append(name)
+    return labels
 
 
 def _style_axis(axis: plt.Axes, name: str, theme: Theme) -> None:
@@ -375,59 +375,23 @@ def _style_axis(axis: plt.Axes, name: str, theme: Theme) -> None:
         theme: colors for a light or dark plot.
 
     """
-    axis.set_title(name, color = theme.text, fontsize = 13, pad = 10)
-    axis.set_xticks([])
-    low, high = axis.get_ylim()
-    padding = (high - low) * 0.15
-    axis.set_ylim(low - padding, high + padding)
-    # Three decimals on every tick, so no tick is shown rounded.
-    axis.yaxis.set_major_locator(MaxNLocator(nbins = 3))
-    axis.yaxis.set_major_formatter(FormatStrFormatter('%.3f'))
+    axis.set_title(
+        name, color = theme.text, fontsize = 12.5, fontweight = 'bold',
+        loc = 'left', pad = 6)
+    low, high = axis.get_xlim()
+    padding = (high - low) * 0.08
+    axis.set_xlim(low - padding, high + padding)
+    # Steps of 1, 2, or 5 in the last place (never 2.5), so three decimals
+    # show every tick exactly.
+    axis.xaxis.set_major_locator(MaxNLocator(nbins = 3, steps = [1, 2, 5, 10]))
+    axis.xaxis.set_major_formatter(FormatStrFormatter('%.3f'))
     axis.tick_params(
-        axis = 'y', colors = theme.secondary, labelsize = 11, length = 0,
-        pad = 3)
-    axis.grid(axis = 'y', color = theme.grid, linewidth = 0.8, zorder = 0)
-    axis.set_axisbelow(True)
+        axis = 'x', colors = theme.secondary, labelsize = 10.5, length = 0,
+        pad = 4)
+    axis.tick_params(
+        axis = 'y', colors = theme.text, labelsize = 11, length = 0, pad = 6)
     for spine in axis.spines.values():
         spine.set_visible(False)
-
-
-def _styles(
-    encoders: list[str],
-    families: pd.Series,
-    theme: Theme) -> dict[str, dict[str, object]]:
-    """Returns each encoder's position, marker, and color.
-
-    Encoders are placed left to right in the order given, with a wider gap
-    between libraries. Each library has one color, and each encoder within
-    it its own marker shape.
-
-    Args:
-        encoders: encoders in the comparison, grouped by library.
-        families: library of each encoder.
-        theme: colors for a light or dark plot.
-
-    Returns:
-        For each encoder, its 'x' position, 'marker', and 'color'.
-
-    """
-    styles: dict[str, dict[str, object]] = {}
-    x = 0.0
-    previous = None
-    counts: dict[str, int] = {}
-    for encoder in encoders:
-        family = families[encoder]
-        if previous is not None and family != previous:
-            x += 0.8
-        index = counts.get(family, 0)
-        counts[family] = index + 1
-        styles[encoder] = {
-            'x': x,
-            'marker': _MARKERS[index],
-            'color': theme.library_colors[family]}
-        previous = family
-        x += 1.0
-    return styles
 
 
 if __name__ == '__main__':

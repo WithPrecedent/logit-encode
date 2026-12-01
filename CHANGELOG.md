@@ -6,6 +6,10 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+* Redrew the README's comparison plot so it is readable at the README's
+  width: a three-by-three grid of dot plots, one per dataset, with each
+  encoder named on its row and colored by library, instead of nine narrow
+  panels with marker shapes and a legend.
 * Added `LogitEncoder.get_mapping`, which returns tables of each category's
   encoded values (with standard errors and counts when requested), and
   `LogitEncoder.inverse_transform`, which converts encoded data back to its
