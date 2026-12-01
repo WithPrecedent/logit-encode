@@ -6,9 +6,9 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
-* Measured the benchmark encoders by how far their AUC falls behind the
-  best encoder's (and how often they are within 0.005 of it) instead of by
-  mean rank, which hid how small most differences are.
+* Compared the benchmark encoders by their mean AUC (overall and by
+  classifier) on the same datasets instead of by mean rank, which hid how
+  small most differences are.
 * Made the benchmark tables easier to read: plain names that wrap between
   words, summary tables that compare encoders on the same datasets,
   collapsible per-dataset tables split by dataset size, and tighter cells

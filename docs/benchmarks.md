@@ -16,26 +16,21 @@ statsmodels), plus its uncertainty columns.
 ## Findings
 
 <!-- findings start -->
-"Behind best" is how far an encoder's AUC falls short of the best encoder's
-on the same dataset and classifier, averaged; see
-[How to read the tables](#how-to-read-the-tables).
-
-* **With thousands of categories per column, `LogitEncoder` is the
-  closest to the best.** On the four datasets where some encoders had to be
-  skipped (Amazon, kick, KDD upselling) or failed (speed dating),
-  `LogitEncoder`'s joint log odds with uncertainty columns are 0.003 AUC
-  behind the best on average, and its joint coefficients are 0.004 behind
-  and within 0.005 of the best on 83% of runs. scikit-learn's
-  `TargetEncoder` is 0.007 behind, and the closest `category_encoders`
-  encoders are CatBoost (0.010) and Gray (0.021).
+* **With thousands of categories per column, `LogitEncoder` has the
+  highest AUC.** On the four datasets where some encoders had to be skipped
+  (Amazon, kick, KDD upselling) or failed (speed dating), `LogitEncoder`'s
+  joint log odds with uncertainty columns have a mean AUC of 0.817 and its
+  joint coefficients 0.816, against 0.813 for scikit-learn's
+  `TargetEncoder` and 0.811 for the best `category_encoders` encoder
+  (CatBoost). The next best `category_encoders` encoder, Gray, has 0.799.
 * **With few categories per column, it is about as good as the best, and
   more consistent.** On the nine datasets where every encoder ran, the
-  joint `LogitEncoder` settings are 0.008 behind the best on average,
-  ahead of Polynomial, OneHot, and WOE (0.011). The differences are small:
-  mean AUCs are 0.866 against 0.863. WOE, GLMM, and the target encoders
-  match or beat it with tree models (WOE is 0.004 to 0.005 behind) but
-  fall 0.024 to 0.028 behind with logistic regression, while the joint
-  `LogitEncoder` stays within 0.010 with all three classifiers.
+  joint `LogitEncoder` settings have the highest mean AUC (0.866), ahead of
+  Polynomial, OneHot, and WOE (0.863). The differences are small. WOE,
+  GLMM, and the target encoders do slightly better with tree models (WOE
+  has 0.872 with gradient boosting and 0.873 with random forests, against
+  0.867 to 0.871 for the joint `LogitEncoder`) but worse with logistic
+  regression (0.836 to 0.843, against 0.858 to 0.859).
 * **Head to head, it splits the datasets.** The best of the 14
   `LogitEncoder` settings beats the best of the 23 `category_encoders`
   encoders on 15 of the 39 dataset and classifier pairs, ties on 6, and
@@ -48,27 +43,27 @@ on the same dataset and classifier, averaged; see
   `category_encoders`' target, m-estimate, James-Stein, count-target, and
   weight of evidence encoders encode their training rows with values fit on
   those same rows. They do well with few categories, but with thousands
-  they fall 0.027 to 0.074 behind the best. The two encoders that cross-fit
+  their mean AUC falls to 0.746 to 0.794. The two encoders that cross-fit
   (`LogitEncoder` and scikit-learn's `TargetEncoder`) hold up.
 * **The encoding matters little; the model matters more.** With the
-  sklearn backend on all 13 datasets, the log odds are 0.009 behind the
-  best on average, and the coefficients and marginal effects 0.010. Joint
-  models are 0.008 behind and univariate models 0.012, mostly because of
-  logistic regression (0.007 against 0.019), which benefits from each
+  sklearn backend on all 13 datasets, the log odds and coefficients have a
+  mean AUC of 0.848 and the marginal effects 0.847. Joint models have
+  0.850 and univariate models 0.846, a difference that comes entirely from
+  logistic regression (0.844 against 0.832), which benefits from each
   column being adjusted for the others. So `model = 'joint'` is the
   default.
 * **Uncertainty columns help only with many categories.** Adding the
-  standard error and count columns (`return_uncertainty = True`) brought
-  the joint log odds from 0.005 to 0.003 behind the best on the four
+  standard error and count columns (`return_uncertainty = True`) raised
+  the joint log odds' mean AUC from 0.815 to 0.817 on the four
   high-cardinality datasets, but across all 13 datasets it lowered the
   mean AUC by 0.002 to 0.004 for five of the six setting and classifier
-  pairs, since most categories have plenty of rows.
-  The one large gain (0.142 AUC) is the univariate model with logistic
-  regression on tic-tac-toe, where the counts carry information that the
-  univariate log odds miss.
-* **The backends agree.** Where both ran, sklearn and statsmodels give AUCs
-  that differ by 0.0005 on average (0.008 at most), and both are 0.010
-  behind the best.
+  pairs, since most categories have plenty of rows. The one large gain
+  (0.142 AUC) is the univariate model with logistic regression on
+  tic-tac-toe, where the counts carry information that the univariate log
+  odds miss.
+* **The backends agree.** Where both ran the same setting, sklearn and
+  statsmodels have the same mean AUC (0.857), and their AUCs differ by
+  0.0005 on average (0.008 at most).
 * **It is slower than most encoders.** The median time to fit and encode a
   fold is 0.4 to 1.2 seconds on the nine smaller-cardinality datasets
   (against 0.1 to 0.4 for most `category_encoders` encoders) and 3.6 to 8
@@ -123,8 +118,7 @@ uv run --group benchmarks python -m benchmarks.report
 
 ### How to read the tables
 
-* **Behind best** is how far an encoder's AUC falls short of the best encoder's AUC on the same dataset with the same classifier, averaged over the datasets and classifiers. 0 means it was always the best; 0.010 means it was 0.01 AUC behind on average. The three columns after it break it down by classifier.
-* **Near best** is the share of datasets and classifiers on which an encoder was within 0.005 AUC of the best, a difference too small to matter in most uses.
+* **Mean AUC** is the AUC on the held-out folds, averaged over the table's datasets and the three classifiers. The next three columns average it over the datasets for one classifier each. Every encoder in a summary table ran on the same datasets, so its numbers can be compared directly.
 * **Seconds** is the median time to fit the encoder and encode one fold.
 * Names starting with "Logit" are `LogitEncoder` settings (with the sklearn backend unless "statsmodels" is named), "sklearn Target" is scikit-learn's `TargetEncoder`, and the other names are `category_encoders` encoders.
 
@@ -150,97 +144,97 @@ uv run --group benchmarks python -m benchmarks.report
 
 9 datasets (tic-tac-toe, credit-approval, credit-g, dresses-sales, colic, churn, telco-churn, adult, bank-marketing), with all three classifiers.
 
-| Encoder                                          |   Mean AUC |   Behind best |   Logistic regression |   Gradient boosting |   Random forest |   Near best |   Seconds |
-|:-------------------------------------------------|-----------:|--------------:|----------------------:|--------------------:|----------------:|------------:|----------:|
-| Logit coefficients, joint                        |      0.866 |         0.008 |                 0.008 |               0.007 |           0.008 |         59% |       0.4 |
-| Logit coefficients, joint (statsmodels)          |      0.866 |         0.008 |                 0.008 |               0.008 |           0.008 |         59% |       1.0 |
-| Logit log odds, joint                            |      0.866 |         0.008 |                 0.009 |               0.006 |           0.010 |         63% |       0.4 |
-| Logit log odds, joint (statsmodels)              |      0.865 |         0.009 |                 0.009 |               0.007 |           0.010 |         52% |       1.1 |
-| Logit marginal effects, joint                    |      0.865 |         0.009 |                 0.009 |               0.009 |           0.010 |         56% |       0.5 |
-| Logit marginal effects, joint (statsmodels)      |      0.865 |         0.009 |                 0.009 |               0.010 |           0.009 |         56% |       1.2 |
-| Polynomial                                       |      0.863 |         0.011 |                 0.013 |               0.006 |           0.014 |         41% |       0.3 |
-| OneHot                                           |      0.863 |         0.011 |                 0.015 |               0.008 |           0.010 |         52% |       0.3 |
-| WOE                                              |      0.863 |         0.011 |                 0.025 |               0.004 |           0.005 |         59% |       0.2 |
-| Sum                                              |      0.862 |         0.012 |                 0.013 |               0.008 |           0.013 |         44% |       0.3 |
-| GLMM                                             |      0.862 |         0.012 |                 0.024 |               0.006 |           0.006 |         56% |       3.3 |
-| MultiHot                                         |      0.862 |         0.012 |                 0.015 |               0.008 |           0.013 |         52% |       0.2 |
-| Logit log odds, univariate + uncertainty         |      0.862 |         0.012 |                 0.013 |               0.011 |           0.013 |         48% |       1.0 |
-| Logit log odds, univariate                       |      0.861 |         0.012 |                 0.025 |               0.006 |           0.006 |         56% |       1.0 |
-| Logit log odds, joint + uncertainty              |      0.861 |         0.013 |                 0.013 |               0.009 |           0.016 |         56% |       0.4 |
-| Logit log odds, univariate (statsmodels)         |      0.861 |         0.013 |                 0.025 |               0.007 |           0.006 |         56% |       1.1 |
-| MEstimate                                        |      0.861 |         0.013 |                 0.028 |               0.006 |           0.006 |         52% |       0.2 |
-| sklearn Target                                   |      0.861 |         0.013 |                 0.028 |               0.007 |           0.005 |         59% |       0.1 |
-| RankHot                                          |      0.860 |         0.014 |                 0.011 |               0.009 |           0.021 |         48% |       1.4 |
-| Logit marginal effects, univariate               |      0.860 |         0.014 |                 0.025 |               0.008 |           0.008 |         48% |       1.1 |
-| Logit marginal effects, univariate (statsmodels) |      0.860 |         0.014 |                 0.025 |               0.008 |           0.008 |         44% |       1.1 |
-| Target                                           |      0.860 |         0.014 |                 0.027 |               0.007 |           0.008 |         56% |       0.3 |
-| CountTarget                                      |      0.860 |         0.014 |                 0.027 |               0.007 |           0.008 |         56% |       0.4 |
-| Logit coefficients, univariate (statsmodels)     |      0.859 |         0.014 |                 0.025 |               0.009 |           0.009 |         44% |       1.0 |
-| BackwardDifference                               |      0.859 |         0.015 |                 0.011 |               0.010 |           0.022 |         41% |       0.3 |
-| Helmert                                          |      0.859 |         0.015 |                 0.015 |               0.011 |           0.018 |         48% |       0.3 |
-| Logit coefficients, univariate                   |      0.859 |         0.015 |                 0.025 |               0.010 |           0.009 |         41% |       1.1 |
-| Gray                                             |      0.859 |         0.015 |                 0.016 |               0.009 |           0.019 |         37% |       0.3 |
-| JamesStein                                       |      0.859 |         0.015 |                 0.031 |               0.007 |           0.007 |         48% |       0.4 |
-| BaseN                                            |      0.855 |         0.019 |                 0.020 |               0.015 |           0.022 |         33% |       0.2 |
-| Binary                                           |      0.855 |         0.019 |                 0.020 |               0.015 |           0.022 |         33% |       0.3 |
-| Ordinal                                          |      0.844 |         0.030 |                 0.064 |               0.010 |           0.017 |         33% |       0.2 |
-| Count                                            |      0.837 |         0.037 |                 0.085 |               0.008 |           0.016 |         33% |       0.2 |
-| CatBoost                                         |      0.821 |         0.053 |                 0.036 |               0.048 |           0.075 |         48% |       0.3 |
-| Hashing                                          |      0.819 |         0.055 |                 0.064 |               0.045 |           0.056 |         11% |       0.1 |
-| Summary                                          |      0.816 |         0.058 |                 0.058 |               0.052 |           0.063 |         26% |       0.7 |
-| Quantile                                         |      0.788 |         0.085 |                 0.084 |               0.082 |           0.090 |          4% |       0.3 |
-| LeaveOneOut                                      |      0.665 |         0.209 |                 0.042 |               0.349 |           0.235 |          7% |       0.3 |
+| Encoder                                          |   Mean AUC |   Logistic regression |   Gradient boosting |   Random forest |   Seconds |
+|:-------------------------------------------------|-----------:|----------------------:|--------------------:|----------------:|----------:|
+| Logit coefficients, joint                        |      0.866 |                 0.859 |               0.869 |           0.870 |       0.4 |
+| Logit coefficients, joint (statsmodels)          |      0.866 |                 0.859 |               0.868 |           0.871 |       1.0 |
+| Logit log odds, joint                            |      0.866 |                 0.858 |               0.870 |           0.869 |       0.4 |
+| Logit log odds, joint (statsmodels)              |      0.865 |                 0.858 |               0.869 |           0.868 |       1.1 |
+| Logit marginal effects, joint                    |      0.865 |                 0.858 |               0.867 |           0.869 |       0.5 |
+| Logit marginal effects, joint (statsmodels)      |      0.865 |                 0.858 |               0.866 |           0.869 |       1.2 |
+| Polynomial                                       |      0.863 |                 0.854 |               0.870 |           0.864 |       0.3 |
+| OneHot                                           |      0.863 |                 0.852 |               0.868 |           0.869 |       0.3 |
+| WOE                                              |      0.863 |                 0.842 |               0.872 |           0.873 |       0.2 |
+| Sum                                              |      0.862 |                 0.854 |               0.868 |           0.866 |       0.3 |
+| GLMM                                             |      0.862 |                 0.843 |               0.870 |           0.873 |       3.3 |
+| MultiHot                                         |      0.862 |                 0.852 |               0.868 |           0.866 |       0.2 |
+| Logit log odds, univariate + uncertainty         |      0.862 |                 0.855 |               0.865 |           0.865 |       1.0 |
+| Logit log odds, univariate                       |      0.861 |                 0.842 |               0.870 |           0.872 |       1.0 |
+| Logit log odds, joint + uncertainty              |      0.861 |                 0.854 |               0.867 |           0.862 |       0.4 |
+| Logit log odds, univariate (statsmodels)         |      0.861 |                 0.842 |               0.869 |           0.872 |       1.1 |
+| MEstimate                                        |      0.861 |                 0.839 |               0.870 |           0.872 |       0.2 |
+| sklearn Target                                   |      0.861 |                 0.839 |               0.869 |           0.873 |       0.1 |
+| RankHot                                          |      0.860 |                 0.857 |               0.867 |           0.857 |       1.4 |
+| Logit marginal effects, univariate               |      0.860 |                 0.842 |               0.868 |           0.870 |       1.1 |
+| Logit marginal effects, univariate (statsmodels) |      0.860 |                 0.842 |               0.868 |           0.870 |       1.1 |
+| Target                                           |      0.860 |                 0.841 |               0.869 |           0.870 |       0.3 |
+| CountTarget                                      |      0.860 |                 0.841 |               0.869 |           0.870 |       0.4 |
+| Logit coefficients, univariate (statsmodels)     |      0.859 |                 0.842 |               0.867 |           0.870 |       1.0 |
+| BackwardDifference                               |      0.859 |                 0.856 |               0.866 |           0.857 |       0.3 |
+| Helmert                                          |      0.859 |                 0.852 |               0.866 |           0.860 |       0.3 |
+| Logit coefficients, univariate                   |      0.859 |                 0.842 |               0.866 |           0.870 |       1.1 |
+| Gray                                             |      0.859 |                 0.851 |               0.867 |           0.860 |       0.3 |
+| JamesStein                                       |      0.859 |                 0.836 |               0.869 |           0.872 |       0.4 |
+| BaseN                                            |      0.855 |                 0.847 |               0.862 |           0.857 |       0.2 |
+| Binary                                           |      0.855 |                 0.847 |               0.862 |           0.857 |       0.3 |
+| Ordinal                                          |      0.844 |                 0.804 |               0.866 |           0.862 |       0.2 |
+| Count                                            |      0.837 |                 0.782 |               0.868 |           0.862 |       0.2 |
+| CatBoost                                         |      0.821 |                 0.831 |               0.828 |           0.804 |       0.3 |
+| Hashing                                          |      0.819 |                 0.803 |               0.831 |           0.822 |       0.1 |
+| Summary                                          |      0.816 |                 0.809 |               0.824 |           0.816 |       0.7 |
+| Quantile                                         |      0.788 |                 0.783 |               0.794 |           0.788 |       0.3 |
+| LeaveOneOut                                      |      0.665 |                 0.825 |               0.528 |           0.643 |       0.3 |
 
 ### Datasets where some encoders were skipped or failed
 
 4 datasets (speed-dating, amazon, kick, kdd-upselling), with all three classifiers. Encoders that did not run on all of them are left out: BackwardDifference, GLMM, Helmert, MultiHot, OneHot, Polynomial, RankHot, Sum, and the statsmodels LogitEncoder settings.
 
-| Encoder                                  |   Mean AUC |   Behind best |   Logistic regression |   Gradient boosting |   Random forest |   Near best |   Seconds |
-|:-----------------------------------------|-----------:|--------------:|----------------------:|--------------------:|----------------:|------------:|----------:|
-| Logit log odds, joint + uncertainty      |      0.817 |         0.003 |                 0.001 |               0.004 |           0.004 |         67% |       5.0 |
-| Logit log odds, univariate + uncertainty |      0.816 |         0.004 |                 0.003 |               0.002 |           0.006 |         58% |       7.7 |
-| Logit coefficients, joint                |      0.816 |         0.004 |                 0.001 |               0.002 |           0.010 |         83% |       4.0 |
-| Logit log odds, joint                    |      0.815 |         0.005 |                 0.001 |               0.004 |           0.011 |         75% |       3.6 |
-| Logit marginal effects, joint            |      0.814 |         0.006 |                 0.003 |               0.004 |           0.010 |         67% |      24.6 |
-| Logit log odds, univariate               |      0.814 |         0.006 |                 0.005 |               0.004 |           0.011 |         42% |       4.2 |
-| sklearn Target                           |      0.813 |         0.007 |                 0.009 |               0.003 |           0.010 |         67% |       0.7 |
-| Logit coefficients, univariate           |      0.813 |         0.008 |                 0.004 |               0.006 |           0.012 |         42% |       4.4 |
-| Logit marginal effects, univariate       |      0.812 |         0.008 |                 0.006 |               0.004 |           0.015 |         50% |       4.7 |
-| CatBoost                                 |      0.811 |         0.010 |                 0.007 |               0.007 |           0.015 |         25% |       1.5 |
-| Gray                                     |      0.799 |         0.021 |                 0.049 |               0.009 |           0.005 |         58% |       1.6 |
-| Binary                                   |      0.794 |         0.026 |                 0.053 |               0.014 |           0.010 |         42% |       1.6 |
-| BaseN                                    |      0.794 |         0.026 |                 0.053 |               0.014 |           0.010 |         42% |       1.7 |
-| WOE                                      |      0.794 |         0.027 |                 0.036 |               0.020 |           0.023 |          8% |       1.3 |
-| Count                                    |      0.791 |         0.029 |                 0.066 |               0.010 |           0.011 |         58% |       2.0 |
-| Ordinal                                  |      0.783 |         0.037 |                 0.083 |               0.016 |           0.013 |         50% |       0.9 |
-| Target                                   |      0.769 |         0.051 |                 0.049 |               0.064 |           0.040 |          8% |       1.8 |
-| CountTarget                              |      0.769 |         0.051 |                 0.050 |               0.064 |           0.040 |          8% |       2.2 |
-| MEstimate                                |      0.757 |         0.063 |                 0.063 |               0.079 |           0.047 |          8% |       1.7 |
-| Summary                                  |      0.755 |         0.065 |                 0.073 |               0.055 |           0.069 |          8% |       5.2 |
-| JamesStein                               |      0.746 |         0.074 |                 0.066 |               0.107 |           0.050 |          8% |       1.9 |
-| Quantile                                 |      0.736 |         0.084 |                 0.099 |               0.072 |           0.081 |          8% |       2.2 |
-| Hashing                                  |      0.731 |         0.089 |                 0.118 |               0.070 |           0.079 |          8% |       3.1 |
-| LeaveOneOut                              |      0.621 |         0.199 |                 0.022 |               0.325 |           0.251 |          8% |       1.9 |
+| Encoder                                  |   Mean AUC |   Logistic regression |   Gradient boosting |   Random forest |   Seconds |
+|:-----------------------------------------|-----------:|----------------------:|--------------------:|----------------:|----------:|
+| Logit log odds, joint + uncertainty      |      0.817 |                 0.812 |               0.827 |           0.811 |       5.0 |
+| Logit log odds, univariate + uncertainty |      0.816 |                 0.810 |               0.829 |           0.810 |       7.7 |
+| Logit coefficients, joint                |      0.816 |                 0.812 |               0.829 |           0.806 |       4.0 |
+| Logit log odds, joint                    |      0.815 |                 0.812 |               0.827 |           0.804 |       3.6 |
+| Logit marginal effects, joint            |      0.814 |                 0.810 |               0.828 |           0.805 |      24.6 |
+| Logit log odds, univariate               |      0.814 |                 0.809 |               0.828 |           0.805 |       4.2 |
+| sklearn Target                           |      0.813 |                 0.804 |               0.828 |           0.806 |       0.7 |
+| Logit coefficients, univariate           |      0.813 |                 0.809 |               0.826 |           0.803 |       4.4 |
+| Logit marginal effects, univariate       |      0.812 |                 0.807 |               0.828 |           0.801 |       4.7 |
+| CatBoost                                 |      0.811 |                 0.806 |               0.825 |           0.801 |       1.5 |
+| Gray                                     |      0.799 |                 0.764 |               0.822 |           0.811 |       1.6 |
+| Binary                                   |      0.794 |                 0.760 |               0.817 |           0.806 |       1.6 |
+| BaseN                                    |      0.794 |                 0.760 |               0.817 |           0.806 |       1.7 |
+| WOE                                      |      0.794 |                 0.777 |               0.811 |           0.792 |       1.3 |
+| Count                                    |      0.791 |                 0.747 |               0.822 |           0.804 |       2.0 |
+| Ordinal                                  |      0.783 |                 0.730 |               0.815 |           0.803 |       0.9 |
+| Target                                   |      0.769 |                 0.764 |               0.767 |           0.776 |       1.8 |
+| CountTarget                              |      0.769 |                 0.764 |               0.767 |           0.776 |       2.2 |
+| MEstimate                                |      0.757 |                 0.750 |               0.752 |           0.769 |       1.7 |
+| Summary                                  |      0.755 |                 0.741 |               0.776 |           0.747 |       5.2 |
+| JamesStein                               |      0.746 |                 0.748 |               0.725 |           0.766 |       1.9 |
+| Quantile                                 |      0.736 |                 0.714 |               0.759 |           0.735 |       2.2 |
+| Hashing                                  |      0.731 |                 0.695 |               0.761 |           0.737 |       3.1 |
+| LeaveOneOut                              |      0.621 |                 0.792 |               0.506 |           0.565 |       1.9 |
 
 ### LogitEncoder settings
 
-The average gap to the best encoder (of any library) for the `LogitEncoder` settings with each encoding, model, and backend. Encodings and models are compared with the sklearn backend on all of the datasets; backends are compared on the datasets where statsmodels ran.
+The mean AUC of the `LogitEncoder` settings with each encoding, model, and backend. Encodings and models are compared with the sklearn backend on all of the datasets; backends are compared only where both ran the same setting on the same dataset.
 
-| Encoding         |   Behind best |   Logistic regression |   Gradient boosting |   Random forest |   Near best |
-|:-----------------|--------------:|----------------------:|--------------------:|----------------:|------------:|
-| log odds         |         0.009 |                 0.013 |               0.006 |           0.009 |         59% |
-| coefficients     |         0.010 |                 0.013 |               0.007 |           0.009 |         54% |
-| marginal effects |         0.010 |                 0.013 |               0.007 |           0.010 |         54% |
+| Encoding         |   Mean AUC |   Logistic regression |   Gradient boosting |   Random forest |
+|:-----------------|-----------:|----------------------:|--------------------:|----------------:|
+| log odds         |      0.848 |                 0.838 |               0.857 |           0.850 |
+| coefficients     |      0.848 |                 0.838 |               0.855 |           0.850 |
+| marginal effects |      0.847 |                 0.837 |               0.855 |           0.849 |
 
-| Model      |   Behind best |   Logistic regression |   Gradient boosting |   Random forest |   Near best |
-|:-----------|--------------:|----------------------:|--------------------:|----------------:|------------:|
-| joint      |         0.008 |                 0.007 |               0.006 |           0.010 |         64% |
-| univariate |         0.012 |                 0.019 |               0.007 |           0.009 |         47% |
+| Model      |   Mean AUC |   Logistic regression |   Gradient boosting |   Random forest |
+|:-----------|-----------:|----------------------:|--------------------:|----------------:|
+| joint      |      0.850 |                 0.844 |               0.856 |           0.850 |
+| univariate |      0.846 |                 0.832 |               0.856 |           0.850 |
 
-| Backend     |   Behind best |   Logistic regression |   Gradient boosting |   Random forest |   Near best |
-|:------------|--------------:|----------------------:|--------------------:|----------------:|------------:|
-| sklearn     |         0.010 |                 0.015 |               0.007 |           0.008 |         59% |
-| statsmodels |         0.010 |                 0.015 |               0.008 |           0.008 |         56% |
+| Backend     |   Mean AUC |   Logistic regression |   Gradient boosting |   Random forest |
+|:------------|-----------:|----------------------:|--------------------:|----------------:|
+| sklearn     |      0.857 |                 0.846 |               0.863 |           0.863 |
+| statsmodels |      0.857 |                 0.846 |               0.862 |           0.863 |
 
 ### Uncertainty columns
 
@@ -305,7 +299,7 @@ The best `LogitEncoder` setting beats the best `category_encoders` encoder in 15
 
 ### AUC on each dataset
 
-Mean AUC over the five folds. The best on each dataset is in bold, and "—" marks a skipped or failed run. Encoders are listed from smallest to largest average gap to the best. Click a classifier to open its tables.
+Mean AUC over the five folds. The best on each dataset is in bold, and "—" marks a skipped or failed run. Encoders are listed from highest to lowest mean AUC over the datasets they ran on. Click a classifier to open its tables.
 
 ??? info "AUC with logistic regression"
 
@@ -329,8 +323,8 @@ Mean AUC over the five folds. The best on each dataset is in bold, and "—" mar
     | Gray                                             |         0.990 |         **0.928** |      0.782 |           0.632 |     0.862 |     0.818 |         0.845 |
     | MultiHot                                         |         0.995 |             0.918 |      0.788 |           0.612 |     0.844 |     0.851 |         0.845 |
     | OneHot                                           |         0.995 |             0.918 |      0.788 |           0.612 |     0.844 |     0.851 |         0.845 |
-    | Binary                                           |         0.995 |             0.920 |      0.782 |           0.625 |     0.832 |     0.829 |         0.845 |
     | BaseN                                            |         0.995 |             0.920 |      0.782 |           0.625 |     0.832 |     0.829 |         0.845 |
+    | Binary                                           |         0.995 |             0.920 |      0.782 |           0.625 |     0.832 |     0.829 |         0.845 |
     | GLMM                                             |         0.825 |             0.926 |      0.788 |       **0.657** |     0.888 |     0.856 |     **0.846** |
     | Logit coefficients, univariate (statsmodels)     |         0.820 |             0.927 |      0.779 |           0.646 |     0.894 |     0.861 |     **0.846** |
     | Logit coefficients, univariate                   |         0.820 |             0.927 |      0.779 |           0.646 |     0.894 |     0.861 |     **0.846** |
@@ -357,29 +351,29 @@ Mean AUC over the five folds. The best on each dataset is in bold, and "—" mar
     | Encoder                                          |   speed-dating |     adult |   bank-marketing |    amazon |      kick |   kdd-upselling |
     |:-------------------------------------------------|---------------:|----------:|-----------------:|----------:|----------:|----------------:|
     | Logit log odds, joint (statsmodels)              |          0.850 |     0.907 |            0.904 |         — |         — |               — |
-    | Logit log odds, joint                            |          0.850 |     0.907 |            0.904 |     0.840 |     0.764 |       **0.795** |
-    | Logit log odds, joint + uncertainty              |          0.849 | **0.908** |            0.903 | **0.842** |     0.765 |           0.794 |
     | Logit marginal effects, joint (statsmodels)      |          0.848 |     0.907 |        **0.905** |         — |         — |               — |
-    | Logit coefficients, joint                        |          0.849 |     0.907 |            0.904 |     0.840 |     0.764 |       **0.795** |
     | Logit coefficients, joint (statsmodels)          |          0.849 |     0.907 |            0.904 |         — |         — |               — |
     | BackwardDifference                               |          0.846 | **0.908** |        **0.905** |         — |         — |               — |
-    | Logit marginal effects, joint                    |          0.848 |     0.907 |        **0.905** |     0.835 |     0.763 |           0.794 |
     | RankHot                                          |          0.843 | **0.908** |        **0.905** |         — |         — |               — |
     | Polynomial                                       |          0.843 | **0.908** |        **0.905** |         — |         — |               — |
-    | Logit log odds, univariate + uncertainty         |          0.846 |     0.906 |            0.901 |     0.835 | **0.766** |           0.793 |
-    | Logit coefficients, univariate                   |          0.845 |     0.904 |            0.903 |     0.834 |     0.762 |           0.794 |
-    | Logit log odds, univariate                       |          0.845 |     0.904 |            0.903 |     0.834 |     0.762 |           0.794 |
-    | Logit coefficients, univariate (statsmodels)     |          0.845 |     0.904 |            0.903 |         — |     0.762 |               — |
-    | Logit log odds, univariate (statsmodels)         |          0.845 |     0.904 |            0.903 |         — |     0.762 |               — |
-    | Logit marginal effects, univariate (statsmodels) |          0.843 |     0.903 |            0.903 |         — |     0.763 |               — |
-    | Logit marginal effects, univariate               |          0.843 |     0.903 |            0.903 |     0.828 |     0.763 |           0.793 |
-    | CatBoost                                         |          0.843 |     0.903 |            0.903 |     0.826 |     0.763 |           0.792 |
     | Sum                                              |          0.832 | **0.908** |        **0.905** |         — |         — |               — |
-    | sklearn Target                                   |          0.843 |     0.904 |            0.903 |     0.820 |     0.763 |           0.791 |
-    | GLMM                                             |          0.839 |     0.904 |            0.902 |         — |     0.748 |               — |
     | OneHot                                           |          0.825 |     0.907 |        **0.905** |         — |         — |               — |
     | MultiHot                                         |          0.825 |     0.907 |        **0.905** |         — |         — |               — |
     | Helmert                                          |          0.824 |     0.907 |        **0.905** |         — |         — |               — |
+    | Logit coefficients, univariate (statsmodels)     |          0.845 |     0.904 |            0.903 |         — |     0.762 |               — |
+    | Logit log odds, univariate (statsmodels)         |          0.845 |     0.904 |            0.903 |         — |     0.762 |               — |
+    | Logit marginal effects, univariate (statsmodels) |          0.843 |     0.903 |            0.903 |         — |     0.763 |               — |
+    | GLMM                                             |          0.839 |     0.904 |            0.902 |         — |     0.748 |               — |
+    | Logit log odds, joint                            |          0.850 |     0.907 |            0.904 |     0.840 |     0.764 |       **0.795** |
+    | Logit log odds, joint + uncertainty              |          0.849 | **0.908** |            0.903 | **0.842** |     0.765 |           0.794 |
+    | Logit coefficients, joint                        |          0.849 |     0.907 |            0.904 |     0.840 |     0.764 |       **0.795** |
+    | Logit marginal effects, joint                    |          0.848 |     0.907 |        **0.905** |     0.835 |     0.763 |           0.794 |
+    | Logit log odds, univariate + uncertainty         |          0.846 |     0.906 |            0.901 |     0.835 | **0.766** |           0.793 |
+    | Logit coefficients, univariate                   |          0.845 |     0.904 |            0.903 |     0.834 |     0.762 |           0.794 |
+    | Logit log odds, univariate                       |          0.845 |     0.904 |            0.903 |     0.834 |     0.762 |           0.794 |
+    | Logit marginal effects, univariate               |          0.843 |     0.903 |            0.903 |     0.828 |     0.763 |           0.793 |
+    | CatBoost                                         |          0.843 |     0.903 |            0.903 |     0.826 |     0.763 |           0.792 |
+    | sklearn Target                                   |          0.843 |     0.904 |            0.903 |     0.820 |     0.763 |           0.791 |
     | LeaveOneOut                                      |          0.793 |     0.904 |            0.903 |     0.822 |     0.763 |           0.789 |
     | WOE                                              |          0.839 |     0.904 |            0.902 |     0.780 |     0.747 |           0.742 |
     | Target                                           |          0.838 |     0.904 |            0.903 |     0.819 |     0.748 |           0.651 |
@@ -445,33 +439,33 @@ Mean AUC over the five folds. The best on each dataset is in bold, and "—" mar
     | Encoder                                          |   speed-dating |     adult |   bank-marketing |    amazon |      kick |   kdd-upselling |
     |:-------------------------------------------------|---------------:|----------:|-----------------:|----------:|----------:|----------------:|
     | Polynomial                                       |              — |     0.924 |        **0.932** |         — |         — |               — |
-    | MultiHot                                         |          0.869 |     0.925 |            0.931 |         — |         — |               — |
     | OneHot                                           |          0.869 |     0.925 |            0.931 |         — |         — |               — |
+    | MultiHot                                         |          0.869 |     0.925 |            0.931 |         — |         — |               — |
     | Sum                                              |          0.869 |     0.925 |            0.931 |         — |         — |               — |
     | Helmert                                          |          0.869 |     0.924 |            0.931 |         — |         — |               — |
     | BackwardDifference                               |          0.869 |     0.924 |            0.929 |         — |         — |               — |
     | RankHot                                          |          0.869 |     0.925 |            0.928 |         — |         — |               — |
-    | Logit coefficients, joint                        |          0.867 |     0.925 |            0.928 |     0.833 |     0.759 |           0.859 |
     | Logit coefficients, joint (statsmodels)          |          0.867 |     0.925 |            0.928 |         — |         — |               — |
-    | Logit log odds, univariate + uncertainty         |          0.867 |     0.925 |            0.925 | **0.834** |     0.757 |           0.858 |
     | Logit marginal effects, joint (statsmodels)      |          0.866 |     0.925 |            0.928 |         — |         — |               — |
+    | Logit log odds, joint (statsmodels)              |          0.864 | **0.926** |            0.928 |         — |         — |               — |
+    | Logit log odds, univariate (statsmodels)         |          0.867 |     0.925 |            0.927 |         — |     0.756 |               — |
+    | Logit marginal effects, univariate (statsmodels) |          0.867 |     0.924 |            0.925 |         — |     0.759 |               — |
+    | Logit coefficients, univariate (statsmodels)     |          0.867 |     0.924 |            0.925 |         — |     0.756 |               — |
+    | GLMM                                             |          0.858 |     0.925 |            0.928 |         — |     0.747 |               — |
+    | Logit coefficients, joint                        |          0.867 |     0.925 |            0.928 |     0.833 |     0.759 |           0.859 |
+    | Logit log odds, univariate + uncertainty         |          0.867 |     0.925 |            0.925 | **0.834** |     0.757 |           0.858 |
     | sklearn Target                                   |          0.867 | **0.926** |            0.926 |     0.830 |     0.757 |           0.858 |
     | Logit marginal effects, joint                    |          0.868 |     0.924 |            0.929 |     0.828 |     0.758 |           0.857 |
-    | Logit log odds, joint (statsmodels)              |          0.864 | **0.926** |            0.928 |         — |         — |               — |
     | Logit log odds, joint                            |          0.866 |     0.925 |            0.928 |     0.827 |     0.757 |           0.859 |
-    | Logit log odds, univariate (statsmodels)         |          0.867 |     0.925 |            0.927 |         — |     0.756 |               — |
     | Logit log odds, univariate                       |          0.865 |     0.925 |            0.927 |     0.829 |     0.757 |       **0.860** |
     | Logit log odds, joint + uncertainty              |          0.865 |     0.924 |            0.928 |     0.826 |     0.760 |           0.858 |
-    | Logit marginal effects, univariate (statsmodels) |          0.867 |     0.924 |            0.925 |         — |     0.759 |               — |
     | Logit marginal effects, univariate               |          0.867 |     0.924 |            0.925 |     0.827 |     0.759 |           0.858 |
-    | Logit coefficients, univariate (statsmodels)     |          0.867 |     0.924 |            0.925 |         — |     0.756 |               — |
     | Logit coefficients, univariate                   |          0.867 |     0.924 |            0.925 |     0.826 |     0.756 |           0.853 |
     | CatBoost                                         |          0.860 |     0.923 |            0.923 |     0.827 |     0.755 |           0.857 |
     | Gray                                             |      **0.870** |     0.924 |            0.929 |     0.805 | **0.761** |           0.853 |
     | Count                                            |          0.869 |     0.924 |            0.929 |     0.801 |     0.760 |           0.857 |
-    | GLMM                                             |          0.858 |     0.925 |            0.928 |         — |     0.747 |               — |
-    | Binary                                           |          0.868 |     0.924 |            0.927 |     0.787 |     0.760 |           0.854 |
     | BaseN                                            |          0.868 |     0.924 |            0.927 |     0.787 |     0.760 |           0.854 |
+    | Binary                                           |          0.868 |     0.924 |            0.927 |     0.787 |     0.760 |           0.854 |
     | Ordinal                                          |          0.869 |     0.924 |            0.929 |     0.777 |     0.760 |           0.855 |
     | WOE                                              |          0.855 |     0.925 |            0.929 |     0.822 |     0.749 |           0.821 |
     | Summary                                          |          0.865 |     0.924 |            0.904 |     0.732 |     0.736 |           0.772 |
@@ -533,34 +527,34 @@ Mean AUC over the five folds. The best on each dataset is in bold, and "—" mar
     | Encoder                                          |   speed-dating |     adult |   bank-marketing |    amazon |      kick |   kdd-upselling |
     |:-------------------------------------------------|---------------:|----------:|-----------------:|----------:|----------:|----------------:|
     | Logit log odds, joint (statsmodels)              |          0.856 | **0.913** |            0.924 |         — |         — |               — |
-    | Logit log odds, univariate (statsmodels)         |          0.857 |     0.912 |            0.924 |         — |     0.741 |               — |
     | Logit coefficients, joint (statsmodels)          |          0.856 |     0.909 |            0.925 |         — |         — |               — |
     | Logit marginal effects, joint (statsmodels)      |          0.857 |     0.909 |            0.925 |         — |         — |               — |
-    | Logit coefficients, univariate (statsmodels)     |          0.858 |     0.909 |            0.923 |         — |     0.740 |               — |
-    | Logit log odds, joint + uncertainty              |          0.851 |     0.911 |            0.922 |     0.820 | **0.745** |       **0.829** |
-    | Logit marginal effects, univariate (statsmodels) |          0.857 |     0.909 |            0.923 |         — |     0.738 |               — |
     | MultiHot                                         |      **0.860** |     0.901 |            0.925 |         — |         — |               — |
     | Sum                                              |          0.859 |     0.901 |        **0.926** |         — |         — |               — |
-    | GLMM                                             |          0.858 |     0.906 |            0.925 |         — |     0.737 |               — |
     | OneHot                                           |          0.859 |     0.900 |            0.925 |         — |         — |               — |
+    | Helmert                                          |          0.858 |     0.898 |        **0.926** |         — |         — |               — |
+    | BackwardDifference                               |          0.854 |     0.896 |            0.925 |         — |         — |               — |
+    | RankHot                                          |          0.856 |     0.895 |            0.923 |         — |         — |               — |
+    | Polynomial                                       |          0.849 |     0.891 |            0.924 |         — |         — |               — |
+    | Logit log odds, univariate (statsmodels)         |          0.857 |     0.912 |            0.924 |         — |     0.741 |               — |
+    | Logit coefficients, univariate (statsmodels)     |          0.858 |     0.909 |            0.923 |         — |     0.740 |               — |
+    | Logit marginal effects, univariate (statsmodels) |          0.857 |     0.909 |            0.923 |         — |     0.738 |               — |
+    | GLMM                                             |          0.858 |     0.906 |            0.925 |         — |     0.737 |               — |
+    | Logit log odds, joint + uncertainty              |          0.851 |     0.911 |            0.922 |     0.820 | **0.745** |       **0.829** |
     | Gray                                             |      **0.860** |     0.902 |        **0.926** | **0.829** |     0.743 |           0.811 |
     | Logit log odds, univariate + uncertainty         |          0.854 |     0.911 |            0.921 |     0.820 |     0.743 |           0.821 |
-    | Helmert                                          |          0.858 |     0.898 |        **0.926** |         — |         — |               — |
     | sklearn Target                                   |          0.858 | **0.913** |            0.924 |     0.812 |     0.741 |           0.814 |
     | Logit coefficients, joint                        |          0.858 |     0.909 |            0.925 |     0.811 |     0.742 |           0.813 |
     | Logit log odds, univariate                       |          0.857 |     0.912 |            0.924 |     0.809 |     0.739 |           0.815 |
     | Logit log odds, joint                            |          0.856 | **0.913** |            0.924 |     0.806 |     0.744 |           0.812 |
     | Logit marginal effects, joint                    |          0.855 |     0.909 |            0.924 |     0.813 | **0.745** |           0.809 |
-    | BackwardDifference                               |          0.854 |     0.896 |            0.925 |         — |         — |               — |
-    | RankHot                                          |          0.856 |     0.895 |            0.923 |         — |         — |               — |
     | Count                                            |          0.855 |     0.903 |        **0.926** |     0.815 |     0.741 |           0.806 |
-    | Binary                                           |          0.856 |     0.901 |            0.924 |     0.818 |     0.736 |           0.812 |
     | BaseN                                            |          0.856 |     0.901 |            0.924 |     0.818 |     0.736 |           0.812 |
+    | Binary                                           |          0.856 |     0.901 |            0.924 |     0.818 |     0.736 |           0.812 |
     | Logit coefficients, univariate                   |          0.858 |     0.909 |            0.923 |     0.808 |     0.740 |           0.808 |
     | Ordinal                                          |      **0.860** |     0.904 |            0.925 |     0.796 |     0.741 |           0.813 |
     | Logit marginal effects, univariate               |          0.857 |     0.909 |            0.923 |     0.803 |     0.739 |           0.805 |
     | CatBoost                                         |          0.852 |     0.910 |            0.919 |     0.803 |     0.736 |           0.814 |
-    | Polynomial                                       |          0.849 |     0.891 |            0.924 |         — |         — |               — |
     | WOE                                              |          0.858 |     0.905 |            0.925 |     0.801 |     0.737 |           0.773 |
     | Target                                           |          0.857 |     0.906 |        **0.926** |     0.780 |     0.733 |           0.734 |
     | CountTarget                                      |          0.857 |     0.906 |        **0.926** |     0.780 |     0.733 |           0.733 |
