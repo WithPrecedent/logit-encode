@@ -37,10 +37,14 @@ separately for each column (`model = 'univariate'`). Either
   column transformers, cross-validation, and grid searches, supports
   `set_output` and `get_feature_names_out`, and passes scikit-learn's
   `check_estimator`.
-* **The `category_encoders` interface.** It has the same `cols`,
-  `drop_invariant`, `return_df`, `handle_missing`, and `handle_unknown`
-  options as the encoders in
-  [`category_encoders`](https://contrib.scikit-learn.org/category_encoders/).
+* **A drop-in for `category_encoders`.** It takes the same parameters
+  (including `min_group_size` and `composite_cols`), has the same attributes
+  and methods, and handles inputs the same way as the encoders in
+  [`category_encoders`](https://contrib.scikit-learn.org/category_encoders/),
+  so it can replace `TargetEncoder` without other changes.
+* **Readable and reversible.** `get_mapping` gives a table of each
+  category's encoded values, and `inverse_transform` converts encoded data
+  back to its categories.
 * **No target leakage.** Like scikit-learn's `TargetEncoder`, it cross-fits
   the training rows, so each row is encoded by a model that never saw its
   outcome.
@@ -59,8 +63,32 @@ separately for each column (`model = 'univariate'`). Either
   and outcome, weighted by their counts, which gives the same estimates as
   fitting on every row.
 
-See the [benchmarks](https://WithPrecedent.github.io/logit-encode/benchmarks)
-for how it compares with every `category_encoders` encoder.
+### Comparison with [sklearn](https://github.com/scikit-learn/scikit-learn) and [category-encoders](https://github.com/scikit-learn-contrib/category_encoders)
+
+<!-- comparison start -->
+
+The plot and table compare scikit-learn's `TargetEncoder`, the five `category_encoders` encoders, and the three `LogitEncoder` settings with the highest mean AUC on the nine benchmark datasets where every encoder ran: [tic-tac-toe](https://www.openml.org/d/50), [credit-approval](https://www.openml.org/d/29), [credit-g](https://www.openml.org/d/31), [dresses-sales](https://www.openml.org/d/23381), [colic](https://www.openml.org/d/25), [churn](https://www.openml.org/d/40701), [telco-churn](https://www.openml.org/d/42178), [adult](https://www.openml.org/d/1590), and [bank-marketing](https://www.openml.org/d/1461) (all from OpenML). Each dot is the area under the ROC curve (AUC) on held-out data, averaged over five cross-validation folds and three classifiers (logistic regression, gradient boosting, and random forest); higher is better. Each dataset has its own scale, since some are much harder to predict than others.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/WithPrecedent/logit-encode/main/docs/img/comparison-dark.png">
+  <img src="https://raw.githubusercontent.com/WithPrecedent/logit-encode/main/docs/img/comparison-light.png" alt="Dot plot of each encoder's mean AUC on each of the nine datasets">
+</picture>
+
+| Encoder                       | Library           |   Mean AUC |   Logistic regression |   Gradient boosting |   Random forest |
+|:------------------------------|:------------------|-----------:|----------------------:|--------------------:|----------------:|
+| Logit coefficients, joint     | logit-encode      |      0.866 |                 0.859 |               0.869 |           0.870 |
+| Logit log odds, joint         | logit-encode      |      0.866 |                 0.858 |               0.870 |           0.869 |
+| Logit marginal effects, joint | logit-encode      |      0.865 |                 0.858 |               0.867 |           0.869 |
+| Polynomial                    | category_encoders |      0.863 |                 0.854 |               0.870 |           0.864 |
+| OneHot                        | category_encoders |      0.863 |                 0.852 |               0.868 |           0.869 |
+| WOE                           | category_encoders |      0.863 |                 0.842 |               0.872 |           0.873 |
+| Sum                           | category_encoders |      0.862 |                 0.854 |               0.868 |           0.866 |
+| GLMM                          | category_encoders |      0.862 |                 0.843 |               0.870 |           0.873 |
+| sklearn Target                | scikit-learn      |      0.861 |                 0.839 |               0.869 |           0.873 |
+
+The [benchmarks](https://WithPrecedent.github.io/logit-encode/benchmarks) compare every encoder, including on four datasets with thousands of categories per column, where `LogitEncoder` has the highest AUC by a wider margin.
+
+<!-- comparison end -->
 
 ## Getting started
 

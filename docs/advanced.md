@@ -119,11 +119,13 @@ cross-fitting folds, in parallel with joblib. Use it with a
   columns that were encoded are in `cols_`).
 * Fitted attributes end with an underscore (`mapping_`, `ordinal_encoder_`,
   `classes_`, `reference_class_`, `modeled_classes_`, `interaction_cols_`,
-  `n_iter_`, `cols_`, `invariant_cols_`, `n_features_in_`, and
+  `composite_members_`, `min_group_lumping_`, `n_iter_`, `cols_`,
+  `invariant_cols_`, `feature_names_out_`, `n_features_in_`, and
   `feature_names_in_`, plus `error_mapping_` and `count_mapping_` with
   `return_uncertainty = True`).
 * `get_feature_names_out` names the extra columns that multiclass outcomes,
-  uncertainty, and interactions add, and follows `input_features`.
+  uncertainty, interactions, and composite columns add, and follows
+  `input_features`.
 * Inputs are validated as scikit-learn validates them, with the same error
   messages, and a DataFrame's column names are checked between `fit` and
   `transform`.
@@ -135,6 +137,43 @@ With cross-fitting on, two checks are expected to fail because they compare
 `fit_transform` with `fit().transform()`, which differ by design (as they do
 for scikit-learn's own `TargetEncoder`).
 
-Unlike `category_encoders`, `LogitEncoder` does not accept extra columns in
-`transform` that were not seen in `fit`, since scikit-learn requires the
-same columns.
+## Drop-in for category_encoders
+
+`LogitEncoder` can replace any supervised `category_encoders` encoder, such
+as `TargetEncoder`, without other changes to the code around it. The test
+suite fits both on the same data in many ways (DataFrames, Series, arrays,
+lists, every `handle_missing` and `handle_unknown` option, `drop_invariant`,
+`composite_cols`, and `min_group_size`) and checks that they return the
+same kind of output with the same columns and feature names.
+
+* **Parameters.** It takes `TargetEncoder`'s parameters in the same order
+  (by position or by name), except the ones specific to target encoding
+  (`min_samples_leaf`, `smoothing`, and `hierarchy`): `verbose`, `cols`,
+  `drop_invariant`, `return_df`, `handle_missing`, `handle_unknown`, and
+  then, by name, `min_group_size`, `min_group_name`,
+  `combine_min_nan_groups`, `composite_cols`, and `keep_components`.
+  `min_group_size` lumps categories with `category_encoders`' own rule, and
+  `composite_cols` joins columns with its own code, so they make the same
+  groups.
+* **Attributes and methods.** `mapping`, `ordinal_encoder`,
+  `invariant_cols`, and `feature_names_out_` are there under
+  `category_encoders`' names (as aliases of the sklearn-style attributes),
+  as are `get_feature_names_out`, `get_feature_names_in`, the deprecated
+  `get_feature_names`, and `transform`'s `y` and `override_return_df`
+  arguments.
+* **Columns.** By default it encodes the same columns: object, string, and
+  categorical ones. Without `input_features`, `get_feature_names_out`
+  returns the output's column labels, as `category_encoders` does (so 0,
+  1, ... for an array).
+* **Inputs.** It accepts DataFrames, Series, arrays, and lists (a flat list
+  is one column). A DataFrame given to `transform` may have extra columns,
+  which pass through in place, as long as it has every fitted column in
+  the same order. An array given to `transform` after fitting on a
+  DataFrame gets the fitted column names by position.
+
+The one difference is that `cols` keeps the value it was given, as
+scikit-learn requires of parameters, while `category_encoders` replaces it
+with the list of encoded columns when fitting. The encoded columns are in
+`cols_`. And because a logit model needs a categorical outcome,
+`LogitEncoder` raises an error for a continuous one, where
+`TargetEncoder` would encode it.

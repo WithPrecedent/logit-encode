@@ -412,6 +412,7 @@ def fit_encodings(
     codes: np.ndarray,
     target: np.ndarray,
     reference_class: int,
+    n_classes: int,
     encoding: Encoding,
     model: Model,
     backend: Backend,
@@ -427,6 +428,8 @@ def fit_encodings(
             column per categorical column.
         target: outcome class index (0 to K - 1) of each observation.
         reference_class: index of the reference class.
+        n_classes: number of classes of the outcome (every class gets a
+            model but the reference class, even if `target` lacks it).
         encoding: one of `ENCODINGS`.
         model: 'univariate' (separate logit models for each column) or
             'joint' (logit models with every column's dummies, so each
@@ -451,7 +454,6 @@ def fit_encodings(
         column_sets = [[column] for column in range(codes.shape[1])]
     else:
         raise ValueError(f'model must be one of {MODELS}, not {model!r}')
-    n_classes = int(max(int(target.max(initial = 0)), reference_class)) + 1
     classes = [k for k in range(n_classes) if k != reference_class]
     ridge = 0.0 if C is None else (1 - l1_ratio) / C
     columns: list[ColumnEncoding] = []

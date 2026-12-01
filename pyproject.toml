@@ -50,8 +50,10 @@ Issues = "https://github.com/WithPrecedent/logit-encode/issues"
 Changelog = "https://WithPrecedent.github.io/logit-encode/changelog"
 
 [dependency-groups]
-# Downloads the benchmark datasets from OpenML and writes the results tables.
+# Downloads the benchmark datasets from OpenML and writes the results tables
+# and the README's comparison plot.
 benchmarks = [
+    "matplotlib>=3.8",
     "pyarrow>=15",
     "tabulate>=0.9"]
 dev = [

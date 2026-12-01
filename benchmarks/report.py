@@ -12,8 +12,13 @@ Contents:
     START_MARKER: marks the start of the generated tables.
     END_MARKER: marks the end of the generated tables.
     load_results: reads every dataset's scores.
+    mean_scores: averages the AUC over the folds.
     display_name: turns an encoder's results name into a readable name.
     build_report: makes the Markdown tables from the scores.
+    complete_datasets: returns the datasets where every encoder ran.
+    auc_summary: summarizes the mean AUC, by encoder or setting.
+    markdown_table: writes a table as Markdown, keeping its numbers as
+        formatted.
     main: writes the tables into the documentation page.
 
 """
@@ -71,6 +76,34 @@ def load_results(folder: pathlib.Path = run.RESULTS_FOLDER) -> pd.DataFrame:
     return results
 
 
+def mean_scores(results: pd.DataFrame) -> pd.DataFrame:
+    """Averages the AUC over the folds.
+
+    Args:
+        results: scores from `load_results`.
+
+    Returns:
+        One row per dataset, encoder, and classifier, with the mean AUC in
+        'value' (NaN for skipped or failed runs) and the encoder's family.
+
+    """
+    ok = results[results['status'] == 'ok']
+    means = ok.groupby(
+        ['dataset', 'encoder', 'classifier'],
+        observed = True)['auc'].mean()
+    keys = results[['dataset', 'encoder', 'classifier', 'family']]
+    keys = keys.drop_duplicates()
+    frame = keys.merge(
+        means.rename('value').reset_index(),
+        on = ['dataset', 'encoder', 'classifier'],
+        how = 'left')
+    frame['dataset'] = pd.Categorical(
+        frame['dataset'],
+        categories = results['dataset'].cat.categories,
+        ordered = True)
+    return frame
+
+
 def display_name(encoder: str) -> str:
     """Turns an encoder's results name into a readable name.
 
@@ -107,7 +140,7 @@ def build_report(results: pd.DataFrame) -> str:
         The Markdown text of the tables.
 
     """
-    auc = _mean_scores(results)
+    auc = mean_scores(results)
     sections = [
         _reading_guide(),
         _datasets_table(results),
@@ -118,6 +151,91 @@ def build_report(results: pd.DataFrame) -> str:
         _auc_tables(auc, results),
         _skipped_table(results)]
     return '\n\n'.join(section for section in sections if section)
+
+
+def complete_datasets(auc: pd.DataFrame) -> list[str]:
+    """Returns the datasets where every encoder ran with every classifier.
+
+    Args:
+        auc: mean AUC by dataset, encoder, and classifier, from
+            `mean_scores`.
+
+    Returns:
+        The names of the datasets with no skipped or failed runs, in the
+        order of `datasets.DATASETS`.
+
+    """
+    ran = auc.dropna(subset = ['value'])
+    expected = auc.groupby('dataset', observed = True)['encoder'].nunique()
+    complete = ran.groupby(['dataset', 'classifier'], observed = True)[
+        'encoder'].nunique().groupby('dataset', observed = True).min()
+    return [
+        str(name) for name in complete.index
+        if complete[name] == expected[name]]
+
+
+def auc_summary(
+    frame: pd.DataFrame,
+    by: str,
+    seconds: pd.Series | None = None) -> pd.DataFrame:
+    """Summarizes the mean AUC, by encoder or setting.
+
+    Args:
+        frame: rows of `mean_scores` that ran.
+        by: column to group by.
+        seconds: median seconds to encode a fold, by `by`, or None.
+
+    Returns:
+        A table with the mean AUC over every dataset and classifier, then
+        over the datasets for each classifier, sorted from highest to lowest
+        mean AUC.
+
+    """
+    by_classifier = frame.pivot_table(
+        index = by,
+        columns = 'classifier',
+        values = 'value',
+        aggfunc = 'mean',
+        observed = True)
+    table = pd.DataFrame({'Mean AUC': frame.groupby(by)['value'].mean()})
+    for classifier, title in _CLASSIFIER_NAMES.items():
+        table[title] = by_classifier[classifier]
+    if seconds is not None:
+        table['Seconds'] = seconds
+    table = table.sort_values('Mean AUC', ascending = False)
+    for column in ['Mean AUC', *_CLASSIFIER_NAMES.values()]:
+        table[column] = table[column].map('{:.3f}'.format)
+    if seconds is not None:
+        table['Seconds'] = table['Seconds'].map('{:.1f}'.format)
+    return table
+
+
+def markdown_table(table: pd.DataFrame, index: bool = True) -> str:
+    """Writes a table as Markdown, keeping its numbers as formatted.
+
+    tabulate would otherwise parse formatted numbers and drop their trailing
+    zeros (writing '0.010' as '0.01').
+
+    Args:
+        table: table whose cells are already formatted as text.
+        index: whether to write the index as the first column.
+
+    Returns:
+        The Markdown table, with columns of numbers aligned right and the
+        others aligned left.
+
+    """
+    columns = [table[column].astype(str) for column in table.columns]
+    if index:
+        columns.insert(0, pd.Series(table.index.astype(str)))
+    align = [
+        'right' if column.str.fullmatch(_NUMBER).all() else 'left'
+        for column in columns]
+    text: str = table.to_markdown(
+        index = index,
+        disable_numparse = True,
+        colalign = align)
+    return text
 
 
 def main() -> None:
@@ -181,7 +299,7 @@ def _auc_tables(auc: pd.DataFrame, results: pd.DataFrame) -> str:
             table.index.name = 'Encoder'
             tables.append(
                 f'**{label}**\n\n'
-                f'{_markdown(table)}')
+                f'{markdown_table(table)}')
         body = _indent('\n\n'.join(tables))
         blocks.append(f'??? info "AUC with {title.lower()}"\n\n{body}')
     blocks_text = '\n\n'.join(blocks)
@@ -217,7 +335,7 @@ def _datasets_table(results: pd.DataFrame) -> str:
             'Rows': f'{int(row["n_rows_full"]):,}',
             'Categorical columns': int(row['n_categorical']),
             'Most categories': f'{int(row["max_levels"]):,}'})
-    table = _markdown(pd.DataFrame(rows), index = False)
+    table = markdown_table(pd.DataFrame(rows), index = False)
     return f'### Datasets\n\n{table}'
 
 
@@ -236,42 +354,6 @@ def _format_auc(value: float, best: float) -> str:
         return '—'
     text = f'{value:.3f}'
     return f'**{text}**' if text == f'{best:.3f}' else text
-
-
-def _auc_summary(
-    frame: pd.DataFrame,
-    by: str,
-    seconds: pd.Series | None = None) -> pd.DataFrame:
-    """Summarizes the mean AUC, by encoder or setting.
-
-    Args:
-        frame: rows of `_mean_scores` that ran.
-        by: column to group by.
-        seconds: median seconds to encode a fold, by `by`, or None.
-
-    Returns:
-        A table with the mean AUC over every dataset and classifier, then
-        over the datasets for each classifier, sorted from highest to lowest
-        mean AUC.
-
-    """
-    by_classifier = frame.pivot_table(
-        index = by,
-        columns = 'classifier',
-        values = 'value',
-        aggfunc = 'mean',
-        observed = True)
-    table = pd.DataFrame({'Mean AUC': frame.groupby(by)['value'].mean()})
-    for classifier, title in _CLASSIFIER_NAMES.items():
-        table[title] = by_classifier[classifier]
-    if seconds is not None:
-        table['Seconds'] = seconds
-    table = table.sort_values('Mean AUC', ascending = False)
-    for column in ['Mean AUC', *_CLASSIFIER_NAMES.values()]:
-        table[column] = table[column].map('{:.3f}'.format)
-    if seconds is not None:
-        table['Seconds'] = table['Seconds'].map('{:.1f}'.format)
-    return table
 
 
 def _head_to_head_table(auc: pd.DataFrame) -> str:
@@ -320,7 +402,7 @@ def _head_to_head_table(auc: pd.DataFrame) -> str:
         f'`LogitEncoder`, just as picking the best of '
         f'{counts["category_encoders"]} encoders flatters '
         f'`category_encoders`.')
-    body = _indent(_markdown(table, index = False))
+    body = _indent(markdown_table(table, index = False))
     return (
         '### Best LogitEncoder against the best category_encoders encoder'
         f'\n\n{summary}\n\n'
@@ -404,7 +486,7 @@ def _logit_settings_tables(auc: pd.DataFrame) -> str:
             ('Encoding', sklearn),
             ('Model', sklearn),
             ('Backend', shared)):
-        sections.append(_markdown(_auc_summary(frame, setting)))
+        sections.append(markdown_table(auc_summary(frame, setting)))
     tables = '\n\n'.join(sections)
     return (
         '### LogitEncoder settings\n\n'
@@ -413,62 +495,6 @@ def _logit_settings_tables(auc: pd.DataFrame) -> str:
         'sklearn backend on all of the datasets; backends are compared only '
         'where both ran the same setting on the same dataset.\n\n'
         f'{tables}')
-
-
-def _markdown(table: pd.DataFrame, index: bool = True) -> str:
-    """Writes a table as Markdown, keeping its numbers as formatted.
-
-    tabulate would otherwise parse formatted numbers and drop their trailing
-    zeros (writing '0.010' as '0.01').
-
-    Args:
-        table: table whose cells are already formatted as text.
-        index: whether to write the index as the first column.
-
-    Returns:
-        The Markdown table, with columns of numbers aligned right and the
-        others aligned left.
-
-    """
-    columns = [table[column].astype(str) for column in table.columns]
-    if index:
-        columns.insert(0, pd.Series(table.index.astype(str)))
-    align = [
-        'right' if column.str.fullmatch(_NUMBER).all() else 'left'
-        for column in columns]
-    text: str = table.to_markdown(
-        index = index,
-        disable_numparse = True,
-        colalign = align)
-    return text
-
-
-def _mean_scores(results: pd.DataFrame) -> pd.DataFrame:
-    """Averages the AUC over the folds.
-
-    Args:
-        results: scores from `load_results`.
-
-    Returns:
-        One row per dataset, encoder, and classifier, with the mean AUC in
-        'value' (NaN for skipped or failed runs) and the encoder's family.
-
-    """
-    ok = results[results['status'] == 'ok']
-    means = ok.groupby(
-        ['dataset', 'encoder', 'classifier'],
-        observed = True)['auc'].mean()
-    keys = results[['dataset', 'encoder', 'classifier', 'family']]
-    keys = keys.drop_duplicates()
-    frame = keys.merge(
-        means.rename('value').reset_index(),
-        on = ['dataset', 'encoder', 'classifier'],
-        how = 'left')
-    frame['dataset'] = pd.Categorical(
-        frame['dataset'],
-        categories = results['dataset'].cat.categories,
-        ordered = True)
-    return frame
 
 
 def _reading_guide() -> str:
@@ -514,7 +540,7 @@ def _skipped_table(results: pd.DataFrame) -> str:
     table = rows[['dataset', 'encoder', 'status', 'message']].rename(
         columns = str.capitalize)
     table = table.sort_values(['Dataset', 'Encoder'])
-    body = _indent(_markdown(table, index = False))
+    body = _indent(markdown_table(table, index = False))
     return (
         '### Skipped runs\n\n'
         f'??? info "Encoders that were skipped or failed"\n\n{body}')
@@ -541,17 +567,13 @@ def _summary_tables(results: pd.DataFrame, auc: pd.DataFrame) -> list[str]:
         ['dataset', 'encoder', 'fold'],
         observed = True)['encode_seconds'].first().reset_index()
     ran = auc.dropna(subset = ['value'])
-    expected = auc.groupby('dataset', observed = True)['encoder'].nunique()
-    complete = ran.groupby(['dataset', 'classifier'], observed = True)[
-        'encoder'].nunique().groupby('dataset', observed = True).min()
-    complete_names = [
-        name for name in complete.index if complete[name] == expected[name]]
+    complete_names = complete_datasets(auc)
+    all_names = [str(name) for name in auc['dataset'].cat.categories]
     sections = []
     for title, names in (
             ('Datasets where every encoder ran', complete_names),
             ('Datasets where some encoders were skipped or failed',
-             [name for name in complete.index
-              if name not in complete_names])):
+             [name for name in all_names if name not in complete_names])):
         if not names:
             continue
         subset = ran[ran['dataset'].isin(names)]
@@ -562,14 +584,14 @@ def _summary_tables(results: pd.DataFrame, auc: pd.DataFrame) -> list[str]:
             seconds_by_run['dataset'].isin(names)
             & seconds_by_run['encoder'].isin(everywhere)].groupby(
                 'encoder')['encode_seconds'].median()
-        table = _auc_summary(subset, 'encoder', seconds)
+        table = auc_summary(subset, 'encoder', seconds)
         table.index = [display_name(name) for name in table.index]
         table.index.name = 'Encoder'
         note = _left_out_note(set(ran['encoder']) - set(everywhere))
         sections.append(
             f'### {title}\n\n'
             f'{len(names)} datasets ({", ".join(map(str, names))}), with '
-            f'all three classifiers.{note}\n\n{_markdown(table)}')
+            f'all three classifiers.{note}\n\n{markdown_table(table)}')
     return sections
 
 
@@ -612,7 +634,7 @@ def _uncertainty_table(auc: pd.DataFrame) -> str:
                 'Largest loss': f'{by_classifier.min():+.3f}'})
     if not rows:
         return ''
-    table = _markdown(pd.DataFrame(rows), index = False)
+    table = markdown_table(pd.DataFrame(rows), index = False)
     return (
         '### Uncertainty columns\n\n'
         'The change in AUC from `return_uncertainty = True` (which adds each '

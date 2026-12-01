@@ -22,8 +22,9 @@ train = encoder.fit_transform(X, y)
 test = encoder.transform(X.head())
 ```
 
-By default, every object, string, categorical, and boolean column is
-encoded, and other columns (here, `price`) pass through unchanged. Name the
+By default, every object, string, and categorical column is encoded (the
+same columns that `category_encoders` picks), and other columns (here,
+`price`) pass through unchanged. Name the
 columns to encode with `cols`, or pass `cols = 'all'` to encode every column.
 
 ## Choosing an encoding
@@ -185,16 +186,41 @@ row with a missing value in any of them has a missing interaction. The
 interaction columns follow the other columns in the output. In a joint
 model, the interaction's values are adjusted for its member columns.
 
-## Inspecting the encodings
+## Lookup tables
 
-After fitting, `mapping_` holds, for each encoded column, a series (or, for
-more than two classes, a DataFrame with a column per modeled class) from
-each category's ordinal code to its value, and
-`ordinal_encoder_.category_mapping` holds the codes. With
-`return_uncertainty = True`, `error_mapping_` and `count_mapping_` hold the
-standard errors and counts in the same form.
+`get_mapping` returns, for each encoded column, a table of its categories
+and their encoded values, with the same columns that `transform` makes from
+it (including standard errors and counts with `return_uncertainty = True`):
 
 ```python
-codes = encoder.ordinal_encoder_.category_mapping[0]['mapping']
-values = codes.map(encoder.mapping_['color'])
+encoder.get_mapping('color')
+#             color
+# category
+# red         1.865
+# blue       -2.679
+# green      -0.556
+# <missing>  -0.053
+# <unknown>  -0.053
 ```
+
+The `<missing>` row is the value of a missing category when none were seen
+in fitting, and the `<unknown>` row the value of a category that was not seen
+in fitting. `get_mapping()` with no column returns a dict of every column's
+table. (`mapping_`, as in `category_encoders`, holds the same values by
+ordinal code, and `ordinal_encoder_.category_mapping` holds the codes.)
+
+## Converting back to categories
+
+`inverse_transform` matches each encoded value to the category that has it:
+
+```python
+encoded = encoder.transform(X)
+encoder.inverse_transform(encoded)  # the original categories
+```
+
+This works for the output of `transform` on new data. It cannot recover
+training rows encoded by `fit_transform`, since cross-fitting gives them
+values that no category has, nor categories that were unknown in fitting.
+Categories with identical values (rare, but possible) cannot be told apart.
+Values that match no category, or more than one, come back missing, with a
+warning.

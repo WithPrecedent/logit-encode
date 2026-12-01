@@ -9,6 +9,8 @@ Contents:
 from __future__ import annotations
 
 import dataclasses
+import numbers
+import warnings
 from typing import TYPE_CHECKING, Any, cast
 
 import category_encoders.utils as ce_utils
@@ -17,6 +19,8 @@ import pandas as pd
 from category_encoders.ordinal import OrdinalEncoder
 from joblib import Parallel, delayed
 from sklearn.model_selection import StratifiedKFold
+from sklearn.utils.multiclass import type_of_target
+from sklearn.utils.validation import check_is_fitted
 
 from . import _logit_models, utils
 
@@ -24,10 +28,39 @@ if TYPE_CHECKING:
     from collections.abc import Hashable
 
 # Cross-fitting needs two folds, an outcome needs two classes, and an
-# interaction needs two columns.
+# interaction or composite column needs two columns.
 _MIN_FOLDS: int = 2
 _MIN_CLASSES: int = 2
 _MIN_MEMBERS: int = 2
+# Labels of the rows that `get_mapping` adds for categories not seen in
+# fitting and for missing values when none were seen in fitting.
+_UNKNOWN_LABEL: str = '<unknown>'
+_MISSING_LABEL: str = '<missing>'
+# Tolerances for matching encoded values to categories in
+# `inverse_transform`, loose enough for a round trip through float32.
+_MATCH_RTOL: float = 1e-6
+_MATCH_ATOL: float = 1e-9
+# Largest number of comparisons in one block of `inverse_transform`.
+_MAX_BLOCK_CELLS: int = 4_000_000
+_COMBINE_OPTIONS: tuple[Any, ...] = (None, True, False, 'force')
+
+
+@dataclasses.dataclass(frozen = True)
+class _Group:
+    """A combination of columns that is encoded as one more column.
+
+    Args:
+        name: the combined column's name: its members' names joined by '|'.
+        members: the columns it is made from.
+        composite: whether it comes from `composite_cols` (whose members are
+            dropped from the output unless `keep_components` is True) rather
+            than from `interactions` (whose members are kept).
+
+    """
+
+    name: str
+    members: tuple[Any, ...]
+    composite: bool
 
 
 class LogitEncoder(utils.SupervisedTransformerMixin, utils.BaseEncoder):
@@ -72,24 +105,31 @@ class LogitEncoder(utils.SupervisedTransformerMixin, utils.BaseEncoder):
     `y` uses the model fit on all of the training data. Set `cv` to None to
     turn cross-fitting off.
 
-    `LogitEncoder` follows the `category_encoders` interface (the same
-    `cols`, `drop_invariant`, `return_df`, `handle_missing`, and
-    `handle_unknown` options, and a `mapping_` from each category to its
-    value) and is a full sklearn transformer: it works in pipelines, column
-    transformers, cross-validation, and grid searches, supports
-    `set_output` and `get_feature_names_out`, and passes sklearn's
-    `check_estimator`.
+    `LogitEncoder` is a drop-in replacement for the supervised
+    `category_encoders` encoders: it takes the same parameters (`cols`,
+    `drop_invariant`, `return_df`, `handle_missing`, `handle_unknown`,
+    `min_group_size`, `min_group_name`, `combine_min_nan_groups`,
+    `composite_cols`, and `keep_components`, in the same order as
+    `TargetEncoder`'s), has the same `mapping`, `ordinal_encoder`,
+    `invariant_cols`, and `feature_names_out_` attributes and
+    `get_feature_names_out` and `get_feature_names_in` methods, and passes
+    extra DataFrame columns through `transform`. It is also a full sklearn
+    transformer: it works in pipelines, column transformers,
+    cross-validation, and grid searches, supports `set_output`, and passes
+    sklearn's `check_estimator`. The one difference is that `cols` keeps the
+    value it was given; the columns that were encoded are in `cols_`.
 
     `LogitEncoder` is not a dataclass because sklearn reads an estimator's
     parameters from its `__init__` signature and requires that `__init__`
     only store them.
 
     Attributes:
-        mapping_: for each encoded column (including interactions), the
-            encoded value of each category's ordinal code, fit on all of the
-            training data: a series for a binary outcome, or a DataFrame
-            with a column per modeled class. The codes are in
-            `ordinal_encoder_.category_mapping`.
+        mapping_: for each encoded column (including interactions and
+            composite columns), the encoded value of each category's ordinal
+            code, fit on all of the training data: a series for a binary
+            outcome, or a DataFrame with a column per modeled class. The
+            codes are in `ordinal_encoder_.category_mapping`. `get_mapping`
+            gives the same values by category.
         error_mapping_: the standard errors of `mapping_`'s values, if
             `return_uncertainty` is True.
         count_mapping_: for each encoded column, the number of training rows
@@ -101,10 +141,14 @@ class LogitEncoder(utils.SupervisedTransformerMixin, utils.BaseEncoder):
         reference_class_: the class that the others are compared with.
         modeled_classes_: the other classes, which each get a column.
         interaction_cols_: the names of the interaction columns.
+        composite_members_: for each composite column, its member columns.
+        min_group_lumping_: for each column with categories lumped together
+            by `min_group_size`, the group that each lumped category joined.
         n_iter_: largest number of solver iterations that any of the models
             fit on all of the training data used.
-        cols_: the columns that were encoded (besides interactions).
+        cols_: the input columns that were encoded on their own.
         invariant_cols_: the output columns dropped by `drop_invariant`.
+        feature_names_out_: names of the output columns.
         n_features_in_: number of columns seen in fitting.
         feature_names_in_: names of the columns seen in fitting, if they
             were all strings.
@@ -118,14 +162,25 @@ class LogitEncoder(utils.SupervisedTransformerMixin, utils.BaseEncoder):
         >>> encoded = encoder.fit_transform(X, y)
         >>> encoded['color'].round(2).abs().unique().tolist()
         [0.0, 2.29]
+        >>> table = encoder.get_mapping('color').round(2) + 0.0
+        >>> table  # doctest: +NORMALIZE_WHITESPACE
+                   color
+        category
+        red         0.00
+        blue       -2.29
+        green       2.29
+        <missing>   0.00
+        <unknown>   0.00
+        >>> recovered = encoder.inverse_transform(encoder.transform(X))
+        >>> recovered['color'][:4].tolist()
+        ['red', 'blue', 'red', 'green']
 
     """
 
     """ Initialization Methods """
 
-    def __init__(
+    def __init__(  # noqa: PLR0917
         self,
-        *,
         verbose: int = 0,
         cols: list[Any] | str | None = None,
         drop_invariant: bool = False,
@@ -143,16 +198,23 @@ class LogitEncoder(utils.SupervisedTransformerMixin, utils.BaseEncoder):
         return_uncertainty: bool = False,
         max_iter: int = 5000,
         n_jobs: int | None = None,
-        random_state: int | np.random.RandomState | None = None) -> None:
+        random_state: int | np.random.RandomState | None = None,
+        min_group_size: float | None = None,
+        min_group_name: str | None = None,
+        combine_min_nan_groups: bool | str | None = None,
+        composite_cols: list[tuple[Any, ...]] | None = None,
+        keep_components: bool = False) -> None:
         """Stores the parameters without validating them, as sklearn requires.
 
-        The parameters are checked when the encoder is fit.
+        The parameters are checked when the encoder is fit. They can be
+        passed by position, in the same order as `category_encoders`'
+        `TargetEncoder` for the parameters the two share.
 
         Args:
             verbose: verbosity of the output. 0 for none.
-            cols: columns to encode. If None, every object, string,
-                categorical, and boolean column is encoded. If 'all', every
-                column is encoded.
+            cols: columns to encode. If None, every object, string, and
+                categorical column is encoded, as in `category_encoders`. If
+                'all', every column is encoded.
             drop_invariant: whether to drop encoded columns with no variance.
             return_df: whether `transform` returns a pandas DataFrame
                 (otherwise, a numpy array).
@@ -186,9 +248,10 @@ class LogitEncoder(utils.SupervisedTransformerMixin, utils.BaseEncoder):
                 intercept).
             interactions: combinations of columns (any columns of X) to
                 encode as one more categorical column each, such as
-                [('state', 'county')]. Each is named by joining its columns'
-                names with '|', and a row with a missing value in any of
-                them has a missing value in the combination.
+                [('state', 'county')], keeping their member columns. Each is
+                named by joining its columns' names with '|', and a row with
+                a missing value in any of them has a missing value in the
+                combination.
             return_uncertainty: whether to add each encoded value's standard
                 error ('<column>_se') and each category's number of training
                 rows ('<column>_count'). The standard errors are exact (up to
@@ -199,6 +262,21 @@ class LogitEncoder(utils.SupervisedTransformerMixin, utils.BaseEncoder):
                 and the cross-fitting folds, as in joblib. None means 1
                 unless in a `joblib.parallel_config` context.
             random_state: seed for shuffling the cross-fitting folds.
+            min_group_size: as in `category_encoders`, the smallest number
+                (an int) or share of the rows (a float) that a category needs
+                to be encoded on its own. Smaller categories are lumped into
+                one group before fitting. None turns lumping off.
+            min_group_name: name of the lumped group. If None, the lumped
+                categories' names are joined (in sorted order) with '_'.
+            combine_min_nan_groups: whether missing values join the lumped
+                group: True (if they are themselves too few, the default for
+                None), 'force' (always), or False (never).
+            composite_cols: as in `category_encoders`, combinations of
+                columns to encode as one column each, named by joining their
+                names with '|'. Unlike `interactions`, their member columns
+                are dropped from the output unless `keep_components` is True.
+            keep_components: whether the members of `composite_cols` are also
+                encoded on their own and kept in the output.
 
         """
         super().__init__(
@@ -220,6 +298,11 @@ class LogitEncoder(utils.SupervisedTransformerMixin, utils.BaseEncoder):
         self.max_iter = max_iter
         self.n_jobs = n_jobs
         self.random_state = random_state
+        self.min_group_size = min_group_size
+        self.min_group_name = min_group_name
+        self.combine_min_nan_groups = combine_min_nan_groups
+        self.composite_cols = composite_cols
+        self.keep_components = keep_components
 
     """ Required Methods """
 
@@ -231,8 +314,8 @@ class LogitEncoder(utils.SupervisedTransformerMixin, utils.BaseEncoder):
             y: validated training outcome.
 
         Raises:
-            ValueError: if a parameter is invalid or `y` has fewer than two
-                classes.
+            ValueError: if a parameter is invalid or `y` is continuous or has
+                fewer than two classes.
             TypeError: if a column to encode has unhashable values.
 
         """
@@ -241,8 +324,16 @@ class LogitEncoder(utils.SupervisedTransformerMixin, utils.BaseEncoder):
             raise ValueError('LogitEncoder requires y to be passed.')
         self._set_classes(y)
         target = self._class_indices(y)
-        self.interaction_cols_ = self._interaction_names(X)
-        X = self._add_interactions(X)
+        self._groups = self._build_groups(X)
+        self.interaction_cols_ = [
+            group.name for group in self._groups if not group.composite]
+        self.composite_members_ = {
+            group.name: group.members
+            for group in self._groups if group.composite}
+        self.cols_ = self._own_columns(X)
+        X = self._add_groups(X)
+        self.min_group_lumping_ = self._fit_lumping(X)
+        X = self._apply_lumping(X)
         self.ordinal_encoder_ = OrdinalEncoder(
             verbose = self.verbose,
             cols = self._encoded_columns,
@@ -273,22 +364,22 @@ class LogitEncoder(utils.SupervisedTransformerMixin, utils.BaseEncoder):
 
         Raises:
             ValueError: if `handle_unknown` is 'error' and `X` has categories
-                not seen in fitting, or if `handle_missing` is 'error' and an
-                interaction is missing.
+                not seen in fitting, or if `handle_missing` is 'error' and a
+                combined column is missing.
 
         Returns:
             The encoded data, with the columns of `_output_columns`.
 
         """
-        X = self._add_interactions(X)
+        X = self._apply_lumping(self._add_groups(X))
+        names = [group.name for group in self._groups]
         if (
-                self.interaction_cols_
+                names
                 and isinstance(self.handle_missing, str)
                 and self.handle_missing == 'error'
-                and X[self.interaction_cols_].isna().to_numpy().any()):
+                and X[names].isna().to_numpy().any()):
             raise ValueError('Columns to be encoded cannot contain null')
-        X_ordinal = self.ordinal_encoder_.transform(X)
-        codes = self._codes(X_ordinal)
+        codes = self._codes(self.ordinal_encoder_.transform(X))
         if (
                 isinstance(self.handle_unknown, str)
                 and self.handle_unknown == 'error'
@@ -304,19 +395,15 @@ class LogitEncoder(utils.SupervisedTransformerMixin, utils.BaseEncoder):
             for index, column in enumerate(self._encoded_columns)}
         for output in self._output_spec:
             if not output.encoded:
-                encoded[output.label] = X[output.label].to_numpy()
+                # A series keeps the column's dtype (such as 'category').
+                encoded[output.label] = X[output.label]
                 continue
-            name = self._source_name(output.sources)
-            position = positions[name]
-            kind, k = self._kind(output.suffix)
-            if kind == 'count':
-                counts = self._counts[name]
-                encoded[output.label] = counts.reindex(
-                    codes[:, position]).fillna(0.0).to_numpy()
-            elif kind == 'se':
-                encoded[output.label] = errors[:, position, k]
-            else:
-                encoded[output.label] = values[:, position, k]
+            position = positions[self._source_name(output.sources)]
+            encoded[output.label] = self._output_values(
+                output = output,
+                codes = codes[:, position],
+                values = values[:, position],
+                errors = errors[:, position])
         return pd.DataFrame(encoded, index = X.index)
 
     def _output_columns(self) -> list[utils.OutputColumn]:
@@ -324,16 +411,23 @@ class LogitEncoder(utils.SupervisedTransformerMixin, utils.BaseEncoder):
 
         Each encoded column is replaced, in place, by its value columns (one
         per modeled class), then its standard error columns and count column
-        if `return_uncertainty` is True. Interaction columns follow the input
-        columns.
+        if `return_uncertainty` is True. The members of `composite_cols` are
+        left out unless `keep_components` is True. Interaction and composite
+        columns follow the input columns.
 
         Returns:
             The output columns.
 
         """
         encoded = set(self.cols_)
+        dropped = set() if self.keep_components else {
+            member
+            for group in self._groups if group.composite
+            for member in group.members}
         columns: list[utils.OutputColumn] = []
         for column in self._columns:
+            if column in dropped:
+                continue
             if column in encoded:
                 columns.extend(self._encoded_outputs(column, (column,)))
             else:
@@ -341,43 +435,241 @@ class LogitEncoder(utils.SupervisedTransformerMixin, utils.BaseEncoder):
                     label = column,
                     sources = (column,),
                     encoded = False))
-        for name, members in zip(
-                self.interaction_cols_,
-                self.interactions or [],
-                strict = True):
-            columns.extend(self._encoded_outputs(name, tuple(members)))
+        for group in self._groups:
+            columns.extend(self._encoded_outputs(group.name, group.members))
         return columns
+
+    """ Public Methods """
+
+    def get_mapping(
+        self,
+        column: Any = None) -> dict[Any, pd.DataFrame] | pd.DataFrame:
+        """Returns tables of each category's encoded values.
+
+        Each table is indexed by a column's categories as they appear in the
+        data (a missing value seen in fitting is its own category, NaN, and
+        categories lumped by `min_group_size` appear as their group). Its
+        columns are the output columns that `transform` makes from that
+        column, with the same names: one value column per modeled class and,
+        if `return_uncertainty` is True, their standard errors and the
+        category's number of training rows. Unless `handle_unknown` or
+        `handle_missing` is 'error', a row labeled '<unknown>' gives the
+        encoding of a category not seen in fitting, and a row labeled
+        '<missing>' the encoding of a missing value if none were seen in
+        fitting.
+
+        Args:
+            column: an encoded column (or the name of an interaction or
+                composite column), or None for every one.
+
+        Raises:
+            KeyError: if `column` is not an encoded column.
+
+        Returns:
+            The table for `column`, or a dict of every encoded column's
+            table.
+
+        """
+        check_is_fitted(self, 'mapping_')
+        if column is None:
+            return {
+                name: self._lookup_table(name)
+                for name in self._encoded_columns}
+        if column not in self._encoded_columns:
+            raise KeyError(
+                f'{column!r} is not an encoded column. The encoded columns '
+                f'are {self._encoded_columns}.')
+        return self._lookup_table(column)
+
+    def inverse_transform(self, X: Any) -> pd.DataFrame | np.ndarray:
+        """Converts encoded data back to its categories.
+
+        Each row's encoded values for a column are matched to the category
+        with the same values (see `get_mapping`). This works for the output
+        of `transform` without `y`. It cannot recover training rows encoded
+        by `fit_transform` (or `transform` with `y`), which are cross-fitted
+        and so have values that no category has, nor categories that were
+        unknown in fitting or lumped by `min_group_size` (which come back as
+        their group). Values that match no category, or more than one, come
+        back missing, with a warning. Columns that `composite_cols` dropped
+        are recovered from their composite column.
+
+        Args:
+            X: encoded data, with the columns that `transform` returns.
+
+        Raises:
+            ValueError: if `X` does not have the columns that `transform`
+                returns, or if `drop_invariant` dropped an encoded column's
+                values.
+
+        Returns:
+            The data with its original columns: categories for the encoded
+            columns, and the other columns unchanged.
+
+        """
+        check_is_fitted(self, 'mapping_')
+        dropped = set(self.invariant_cols_)
+        lost = [
+            output.label for output in self._output_spec
+            if output.label in dropped and output.role == 'value']
+        if lost:
+            raise ValueError(
+                'inverse_transform cannot recover columns whose values '
+                f'drop_invariant dropped: {lost}')
+        labels = [
+            output.label for output in self._output_spec
+            if output.label not in dropped]
+        frame = self._inverse_input(X, labels)
+        decoded: dict[Any, pd.Series] = {}
+        for group in self._groups:
+            decoded[group.name] = self._decode(group.name, frame)
+        result: dict[Hashable, Any] = {}
+        for column in self._columns:
+            if column in frame.columns and column not in self.cols_:
+                values = frame[column]
+            elif column in self.cols_:
+                values = self._decode(column, frame)
+            else:
+                values = self._split_member(column, decoded)
+            result[column] = self._restore_dtype(column, values)
+        output = pd.DataFrame(result, index = frame.index)
+        if self.return_df:
+            return output
+        return output.to_numpy()
 
     """ Private Methods """
 
-    def _add_interactions(self, X: pd.DataFrame) -> pd.DataFrame:
-        """Adds the interaction columns to `X`.
+    def _add_groups(self, X: pd.DataFrame) -> pd.DataFrame:
+        """Adds the interaction and composite columns to `X`.
+
+        Each is its members' values as text joined by '|' (missing if any
+        member is missing), made with `category_encoders`' own joining.
 
         Args:
             X: validated data.
 
+        Raises:
+            ValueError: if '|' in the data makes different combinations of
+                values join to the same text.
+
         Returns:
-            `X` with a column for each interaction: its members' values,
-            as text joined by '|', or missing if any member is missing.
+            `X` with a column for each interaction and composite column.
 
         """
-        if not self.interactions:
+        if not self._groups:
             return X
         X = X.copy()
-        for name, members in zip(
-                self.interaction_cols_,
-                self.interactions,
-                strict = True):
-            parts = [X[member] for member in members]
-            missing = np.logical_or.reduce(
-                [part.isna().to_numpy() for part in parts])
-            joined = parts[0].astype(str)
-            for part in parts[1:]:
-                joined = joined + '|' + part.astype(str)
-            values = joined.to_numpy(dtype = object, copy = True)
-            values[missing] = np.nan
-            X[name] = values
+        for group in self._groups:
+            X[group.name] = ce_utils.BaseEncoder._join_composite(
+                X, group.members, group.name).astype(object)
         return X
+
+    def _apply_lumping(self, X: pd.DataFrame) -> pd.DataFrame:
+        """Replaces categories lumped by `min_group_size` with their group.
+
+        Args:
+            X: data with the encoded columns.
+
+        Returns:
+            `X` (copied if anything changed) with lumped categories replaced.
+
+        """
+        if not self.min_group_lumping_:
+            return X
+        X = X.copy()
+        for column, lumping in self.min_group_lumping_.items():
+            # As in `category_encoders`, None and NaN are one missing group.
+            values = X[column].astype(object).where(X[column].notna(), np.nan)
+            X[column] = values.map(lumping).fillna(values).astype(object)
+        return X
+
+    def _build_groups(self, X: pd.DataFrame) -> list[_Group]:
+        """Checks `interactions` and `composite_cols` and returns the groups.
+
+        Args:
+            X: validated training data.
+
+        Raises:
+            TypeError: if `interactions` or `composite_cols` is not a list or
+                tuple.
+            ValueError: if a group is not a sequence of at least two columns
+                of `X`, or its name is already a column of `X`.
+
+        Returns:
+            The interactions, then the composite columns.
+
+        """
+        groups: list[_Group] = []
+        taken = set(X.columns)
+        for parameter, composite in (
+                ('interactions', False),
+                ('composite_cols', True)):
+            value = getattr(self, parameter)
+            if not value:
+                continue
+            if not isinstance(value, (list, tuple)):
+                raise TypeError(
+                    f'{parameter} must be a list of tuples of column names, '
+                    f"such as [('state', 'county')], not {value!r}")
+            for members in value:
+                if (
+                        isinstance(members, str)
+                        or not isinstance(members, (list, tuple))
+                        or len(members) < _MIN_MEMBERS):
+                    raise ValueError(
+                        f'Each group in {parameter} must be a sequence of at '
+                        f'least two columns, not {members!r}')
+                missing = [member for member in members if member not in X]
+                if missing:
+                    raise ValueError(
+                        f'X does not contain the {parameter} columns '
+                        f'{missing}')
+                name = '|'.join(str(member) for member in members)
+                if name in taken:
+                    raise ValueError(
+                        f'The {parameter} name {name!r} is already a column')
+                taken.add(name)
+                groups.append(_Group(
+                    name = name,
+                    members = tuple(members),
+                    composite = composite))
+        return groups
+
+    def _category_rows(
+        self,
+        column: Any) -> tuple[list[Any], np.ndarray, np.ndarray]:
+        """Returns a column's categories, their codes, and which are real.
+
+        Args:
+            column: an encoded column (or combined column) name.
+
+        Returns:
+            The category labels (with '<missing>' and '<unknown>' rows for
+            missing values not seen in fitting and unknown categories, when
+            they have an encoding), their ordinal codes, and whether each is
+            a category seen in fitting.
+
+        """
+        ordinal = self._ordinal_mapping(column)
+        seen = ordinal[ordinal > 0]
+        labels: list[Any] = list(seen.index)
+        codes = list(seen.to_numpy())
+        real = [True] * len(labels)
+        index = self._values[column].index
+        if (
+                ce_utils.MISSING_SENTINEL in index
+                and not seen.index.isna().any()):
+            labels.append(_MISSING_LABEL)
+            codes.append(ce_utils.MISSING_SENTINEL)
+            real.append(False)
+        if ce_utils.UNKNOWN_SENTINEL in index:
+            labels.append(_UNKNOWN_LABEL)
+            codes.append(ce_utils.UNKNOWN_SENTINEL)
+            real.append(False)
+        return (
+            labels,
+            np.asarray(codes, dtype = np.int64),
+            np.asarray(real, dtype = bool))
 
     def _class_indices(self, y: pd.Series) -> np.ndarray:
         """Returns each outcome's index in `classes_`.
@@ -466,6 +758,62 @@ class LogitEncoder(utils.SupervisedTransformerMixin, utils.BaseEncoder):
         errors[missing] = np.nan
         return values, errors
 
+    def _decode(self, column: Any, frame: pd.DataFrame) -> pd.Series:
+        """Matches one column's encoded values to its categories.
+
+        Args:
+            column: an encoded column (or combined column) name.
+            frame: encoded data with the column's value columns.
+
+        Returns:
+            Each row's category, or NaN where the values are missing, match
+            no category, or match more than one (with a warning for the last
+            two).
+
+        """
+        labels, codes, real = self._category_rows(column)
+        categories = np.asarray(labels, dtype = object)[real]
+        targets, _ = self._look_up_column(column, codes[real])
+        value_labels = [
+            output.label for output in self._output_spec
+            if output.encoded and output.role == 'value'
+            and self._source_name(output.sources) == column]
+        observed = frame[value_labels].to_numpy(dtype = np.float64)
+        n_rows = observed.shape[0]
+        matches = np.zeros(n_rows, dtype = np.int64)
+        first = np.zeros(n_rows, dtype = np.int64)
+        block = max(1, _MAX_BLOCK_CELLS // max(1, targets.size))
+        for start in range(0, n_rows, block):
+            rows = observed[start:start + block]
+            close = np.isclose(
+                rows[:, None, :],
+                targets[None, :, :],
+                rtol = _MATCH_RTOL,
+                atol = _MATCH_ATOL).all(axis = 2)
+            matches[start:start + block] = close.sum(axis = 1)
+            first[start:start + block] = close.argmax(axis = 1)
+        decoded = np.full(n_rows, np.nan, dtype = object)
+        single = matches == 1
+        decoded[single] = categories[first[single]]
+        missing = np.isnan(observed).any(axis = 1)
+        ambiguous = int((matches > 1).sum())
+        unmatched = int(((matches == 0) & ~missing).sum())
+        if ambiguous:
+            warnings.warn(
+                f'{ambiguous} rows of {column!r} match more than one '
+                'category (whose encoded values are the same) and were set '
+                'to missing.',
+                UserWarning,
+                stacklevel = 3)
+        if unmatched:
+            warnings.warn(
+                f'{unmatched} rows of {column!r} match no category and were '
+                'set to missing. They may be unknown categories or '
+                'cross-fitted training rows.',
+                UserWarning,
+                stacklevel = 3)
+        return pd.Series(decoded, index = frame.index)
+
     def _encoded_outputs(
         self,
         label: Any,
@@ -485,16 +833,22 @@ class LogitEncoder(utils.SupervisedTransformerMixin, utils.BaseEncoder):
             class_suffixes = ['']
         else:
             class_suffixes = [f'_{name}' for name in self.modeled_classes_]
-        suffixes = list(class_suffixes)
+        roles = [
+            ('value', index, suffix)
+            for index, suffix in enumerate(class_suffixes)]
         if self.return_uncertainty:
-            suffixes += [f'{suffix}_se' for suffix in class_suffixes]
-            suffixes.append('_count')
+            roles += [
+                ('se', index, f'{suffix}_se')
+                for index, suffix in enumerate(class_suffixes)]
+            roles.append(('count', 0, '_count'))
         return [
             utils.OutputColumn(
                 label = label if suffix == '' else f'{label}{suffix}',
                 sources = sources,
-                suffix = suffix)
-            for suffix in suffixes]
+                suffix = suffix,
+                role = role,
+                class_index = index)
+            for role, index, suffix in roles]
 
     def _fit_encodings(
         self,
@@ -511,7 +865,7 @@ class LogitEncoder(utils.SupervisedTransformerMixin, utils.BaseEncoder):
 
         """
         settings = self._settings()
-        if self.model != 'univariate' or codes.shape[1] < _MIN_MEMBERS:
+        if self.model != 'univariate' or codes.shape[1] <= 1:
             return settings.fit(codes = codes, target = target)
         results = Parallel(n_jobs = self.n_jobs)(
             delayed(settings.fit)(codes = codes[:, [column]], target = target)
@@ -520,63 +874,90 @@ class LogitEncoder(utils.SupervisedTransformerMixin, utils.BaseEncoder):
             columns = [result.columns[0] for result in results],
             n_iter = max(result.n_iter for result in results))
 
-    def _interaction_names(self, X: pd.DataFrame) -> list[str]:
-        """Checks `interactions` and returns the interaction columns' names.
+    def _fit_lumping(self, X: pd.DataFrame) -> dict[Any, dict[Any, Any]]:
+        """Finds the categories that `min_group_size` lumps together.
+
+        Uses `category_encoders`' own rule (`build_min_group_map`), so the
+        groups are the same as its encoders'.
 
         Args:
-            X: validated training data.
+            X: training data with the encoded columns.
+
+        Returns:
+            For each encoded column with lumped categories, the group that
+            each lumped category joins.
+
+        """
+        if self.min_group_size is None:
+            return {}
+        threshold = float(self.min_group_size)
+        if isinstance(self.min_group_size, float):
+            threshold = self.min_group_size * len(X)
+        combine = (
+            True if self.combine_min_nan_groups is None
+            else self.combine_min_nan_groups)
+        lumping: dict[Any, dict[Any, Any]] = {}
+        for column in self._encoded_columns:
+            sizes = X[column].astype(object).where(
+                X[column].notna(), np.nan).value_counts(dropna = False)
+            _, groups = ce_utils.build_min_group_map(
+                sizes, threshold, self.min_group_name, combine)
+            if groups:
+                lumping[column] = groups
+        return lumping
+
+    def _finalize_errors(
+        self,
+        errors: pd.DataFrame,
+        ordinal: pd.Series,
+        prior_error: np.ndarray) -> pd.DataFrame:
+        """Adds the standard errors of missing and unknown categories.
+
+        Args:
+            errors: standard errors of the categories seen in fitting.
+            ordinal: the column's mapping from categories to ordinal codes.
+            prior_error: standard error of a category with no rows.
+
+        Returns:
+            `errors` with rows for unknown and unseen missing categories: the
+            prior's error where they get the prior, and NaN otherwise.
+
+        """
+        unknown = prior_error if self.handle_unknown == 'value' else np.nan
+        errors.loc[ce_utils.UNKNOWN_SENTINEL] = unknown
+        missing = prior_error if self.handle_missing == 'value' else np.nan
+        errors.loc[ce_utils.MISSING_SENTINEL] = missing
+        if self.handle_missing == 'return_nan':
+            nan_codes = ordinal[ordinal.index.isna()]
+            errors.loc[nan_codes.to_numpy()] = np.nan
+        return errors
+
+    def _inverse_input(self, X: Any, labels: list[Any]) -> pd.DataFrame:
+        """Checks the input of `inverse_transform` and makes it a DataFrame.
+
+        Args:
+            X: encoded data, as a DataFrame or two-dimensional array.
+            labels: the columns that `transform` returns.
 
         Raises:
-            ValueError: if an interaction is not a sequence of at least two
-                columns of `X`, or its name is already a column of `X`.
+            ValueError: if `X` does not have those columns.
 
         Returns:
-            The name of each interaction: its columns' names joined by '|'.
+            `X` as a DataFrame with those columns.
 
         """
-        if not self.interactions:
-            return []
-        names = []
-        for members in self.interactions:
-            if (
-                    isinstance(members, str)
-                    or not hasattr(members, '__len__')
-                    or len(members) < _MIN_MEMBERS):
-                raise ValueError(
-                    'Each interaction must be a sequence of at least two '
-                    f'columns, not {members!r}')
-            missing = [member for member in members if member not in X]
+        if isinstance(X, pd.DataFrame):
+            missing = [label for label in labels if label not in X.columns]
             if missing:
                 raise ValueError(
-                    f'X does not contain the interaction columns {missing}')
-            name = '|'.join(str(member) for member in members)
-            if name in X.columns or name in names:
-                raise ValueError(
-                    f'The interaction name {name!r} is already a column')
-            names.append(name)
-        return names
-
-    def _kind(self, suffix: str) -> tuple[str, int]:
-        """Returns what an output column holds, from its suffix.
-
-        Args:
-            suffix: the output column's suffix.
-
-        Returns:
-            'value', 'se', or 'count', and the index of the modeled class
-            (0 for counts).
-
-        """
-        if suffix == '_count':
-            return 'count', 0
-        kind = 'value'
-        if suffix.endswith('_se'):
-            kind = 'se'
-            suffix = suffix[:-len('_se')]
-        if self.modeled_classes_.size == 1:
-            return kind, 0
-        names = [f'_{name}' for name in self.modeled_classes_]
-        return kind, names.index(suffix)
+                    f'X is missing the transformed columns {missing}')
+            return X
+        array = np.asarray(X, dtype = object)
+        if array.ndim != 2 or array.shape[1] != len(labels):  # noqa: PLR2004
+            raise ValueError(
+                f'X must have the {len(labels)} columns that transform '
+                f'returns, not shape {array.shape}')
+        return pd.DataFrame(array, columns = labels)
 
     def _look_up(self, codes: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """Encodes ordinal codes with the model fit on all of the data.
@@ -594,15 +975,150 @@ class LogitEncoder(utils.SupervisedTransformerMixin, utils.BaseEncoder):
         values = np.full(shape, np.nan)
         errors = np.full(shape, np.nan)
         for position, column in enumerate(self._encoded_columns):
-            frame = self._values[column]
-            locations = frame.index.get_indexer(pd.Index(codes[:, position]))
-            found = locations >= 0
-            values[found, position] = frame.to_numpy()[locations[found]]
-            error_frame = self._errors.get(column)
-            if error_frame is not None:
-                errors[found, position] = error_frame.to_numpy()[
-                    locations[found]]
+            values[:, position], errors[:, position] = self._look_up_column(
+                column, codes[:, position])
         return values, errors
+
+    def _look_up_column(
+        self,
+        column: Any,
+        codes: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Encodes one column's ordinal codes with the model fit on all data.
+
+        Args:
+            column: the encoded column (or combined column) name.
+            codes: the column's ordinal codes.
+
+        Returns:
+            The values and standard errors (NaN unless `return_uncertainty`
+            is True), with one row per code and one column per modeled
+            class. Codes without a mapping are NaN.
+
+        """
+        shape = (codes.size, self.modeled_classes_.size)
+        values = np.full(shape, np.nan)
+        errors = np.full(shape, np.nan)
+        frame = self._values[column]
+        locations = frame.index.get_indexer(pd.Index(codes))
+        found = locations >= 0
+        values[found] = frame.to_numpy()[locations[found]]
+        error_frame = self._errors.get(column)
+        if error_frame is not None:
+            errors[found] = error_frame.to_numpy()[locations[found]]
+        return values, errors
+
+    def _lookup_table(self, column: Any) -> pd.DataFrame:
+        """Makes one column's table for `get_mapping`.
+
+        Args:
+            column: an encoded column (or combined column) name.
+
+        Returns:
+            The column's categories with their encoded values (and, if
+            `return_uncertainty` is True, standard errors and counts).
+
+        """
+        labels, codes, _ = self._category_rows(column)
+        values, errors = self._look_up_column(column, codes)
+        data = {
+            output.label: self._output_values(
+                output = output,
+                codes = codes,
+                values = values,
+                errors = errors)
+            for output in self._output_spec
+            if output.encoded and self._source_name(output.sources) == column}
+        index = pd.Index(labels, dtype = object, name = 'category')
+        return pd.DataFrame(data, index = index)
+
+    def _ordinal_mapping(self, column: Any) -> pd.Series:
+        """Returns a column's mapping from categories to ordinal codes.
+
+        Args:
+            column: an encoded column (or combined column) name.
+
+        Returns:
+            The fitted `ordinal_encoder_`'s mapping for `column`.
+
+        """
+        for switch in cast(
+                'list[dict[str, Any]]',
+                self.ordinal_encoder_.category_mapping):
+            if switch['col'] == column:
+                return cast('pd.Series', switch['mapping'])
+        raise KeyError(column)
+
+    def _output_values(
+        self,
+        output: utils.OutputColumn,
+        codes: np.ndarray,
+        values: np.ndarray,
+        errors: np.ndarray) -> np.ndarray:
+        """Returns one output column's values.
+
+        Args:
+            output: the output column.
+            codes: ordinal codes of the column it comes from.
+            values: encoded values, with one column per modeled class.
+            errors: standard errors, with one column per modeled class.
+
+        Returns:
+            The counts, standard errors, or values that `output` holds.
+
+        """
+        if output.role == 'count':
+            name = self._source_name(output.sources)
+            counts: np.ndarray = self._counts[name].reindex(codes).fillna(
+                0.0).to_numpy(dtype = np.float64)
+            return counts
+        if output.role == 'se':
+            return errors[:, output.class_index]
+        return values[:, output.class_index]
+
+    def _own_columns(self, X: pd.DataFrame) -> list[Any]:
+        """Returns the input columns that are encoded on their own.
+
+        These are the columns that `cols` selects, without the members of
+        `composite_cols` unless `keep_components` is True, in which case all
+        of the members are encoded on their own, as in `category_encoders`.
+
+        Args:
+            X: validated training data.
+
+        Returns:
+            The columns, in the order of `X`.
+
+        """
+        selected = set(self.cols_)
+        members = {
+            member
+            for group in self._groups if group.composite
+            for member in group.members}
+        if self.keep_components:
+            selected |= members
+        else:
+            selected -= members
+        return [column for column in X.columns if column in selected]
+
+    def _restore_dtype(self, column: Any, values: pd.Series) -> pd.Series:
+        """Converts recovered values back to their column's original dtype.
+
+        Args:
+            column: an input column.
+            values: its recovered values.
+
+        Returns:
+            `values` with the column's dtype from fitting, or unchanged if
+            they cannot be converted (such as integers with missing values).
+
+        """
+        dtype = self._dtypes.get(column)
+        if dtype is None:
+            return values
+        try:
+            return values.astype(dtype)
+        except (TypeError, ValueError):
+            return values
 
     def _set_classes(self, y: pd.Series) -> None:
         """Stores the outcome's classes and chooses the reference class.
@@ -611,9 +1127,14 @@ class LogitEncoder(utils.SupervisedTransformerMixin, utils.BaseEncoder):
             y: training outcome.
 
         Raises:
-            ValueError: if `y` has fewer than two classes.
+            ValueError: if `y` is continuous or has fewer than two classes.
 
         """
+        if type_of_target(y.to_numpy()) == 'continuous':
+            raise ValueError(
+                'LogitEncoder needs a categorical outcome (binary or '
+                'multiclass), but y is continuous. Use a target encoder for '
+                'a continuous outcome.')
         self.classes_ = np.unique(y.to_numpy())
         if self.classes_.size < _MIN_CLASSES:
             plural = '' if self.classes_.size == 1 else 'es'
@@ -647,6 +1168,7 @@ class LogitEncoder(utils.SupervisedTransformerMixin, utils.BaseEncoder):
             reference = self.reference,
             max_iter = self.max_iter,
             reference_class = self._reference_index,
+            n_classes = self.classes_.size,
             uncertainty = bool(self.return_uncertainty))
 
     def _source_name(self, sources: tuple[Any, ...]) -> Any:
@@ -656,12 +1178,39 @@ class LogitEncoder(utils.SupervisedTransformerMixin, utils.BaseEncoder):
             sources: the output column's input columns.
 
         Returns:
-            The input column, or the interaction's name for several.
+            The input column, or the combined column's name for several.
 
         """
         if len(sources) == 1:
             return sources[0]
         return '|'.join(str(source) for source in sources)
+
+    def _split_member(
+        self,
+        column: Any,
+        decoded: dict[Any, pd.Series]) -> pd.Series:
+        """Recovers a composite member that is not in the output.
+
+        Args:
+            column: a member of a composite column.
+            decoded: each combined column's recovered categories.
+
+        Raises:
+            ValueError: if `column` is not a member of a composite column.
+
+        Returns:
+            The member's values, split from its composite column's
+            categories (as text).
+
+        """
+        for group in self._groups:
+            if group.composite and column in group.members:
+                position = group.members.index(column)
+                combined = decoded[group.name]
+                return combined.map(
+                    lambda value, at = position: value.split('|')[at]
+                    if isinstance(value, str) else np.nan)
+        raise ValueError(f'Cannot recover the column {column!r}')
 
     def _store_mappings(self, encodings: _logit_models.LogitEncodings) -> None:
         """Stores the fitted encodings, with missing and unknown categories.
@@ -713,32 +1262,6 @@ class LogitEncoder(utils.SupervisedTransformerMixin, utils.BaseEncoder):
                 self.count_mapping_[name] = counts
             self._errors[name] = errors
 
-    def _finalize_errors(
-        self,
-        errors: pd.DataFrame,
-        ordinal: pd.Series,
-        prior_error: np.ndarray) -> pd.DataFrame:
-        """Adds the standard errors of missing and unknown categories.
-
-        Args:
-            errors: standard errors of the categories seen in fitting.
-            ordinal: the column's mapping from categories to ordinal codes.
-            prior_error: standard error of a category with no rows.
-
-        Returns:
-            `errors` with rows for unknown and unseen missing categories: the
-            prior's error where they get the prior, and NaN otherwise.
-
-        """
-        unknown = prior_error if self.handle_unknown == 'value' else np.nan
-        errors.loc[ce_utils.UNKNOWN_SENTINEL] = unknown
-        missing = prior_error if self.handle_missing == 'value' else np.nan
-        errors.loc[ce_utils.MISSING_SENTINEL] = missing
-        if self.handle_missing == 'return_nan':
-            nan_codes = ordinal[ordinal.index.isna()]
-            errors.loc[nan_codes.to_numpy()] = np.nan
-        return errors
-
     def _public(self, frame: pd.DataFrame) -> pd.Series | pd.DataFrame:
         """Returns a mapping in its public form.
 
@@ -757,7 +1280,7 @@ class LogitEncoder(utils.SupervisedTransformerMixin, utils.BaseEncoder):
         return public
 
     def _validate_parameters(self) -> None:
-        """Checks the encoder's logit-specific parameters.
+        """Checks the encoder's logit-specific and lumping parameters.
 
         Raises:
             ValueError: if a parameter has an invalid value.
@@ -773,9 +1296,10 @@ class LogitEncoder(utils.SupervisedTransformerMixin, utils.BaseEncoder):
                 raise ValueError(
                     f'{name} must be one of {options}, not '
                     f'{getattr(self, name)!r}')
-        if self.C is not None and not self.C > 0:
+        if self.C is not None and not (
+                _is_number(self.C) and self.C > 0):
             raise ValueError(f'C must be positive or None, not {self.C!r}')
-        if not 0 <= self.l1_ratio <= 1:
+        if not (_is_number(self.l1_ratio) and 0 <= self.l1_ratio <= 1):
             raise ValueError(
                 f'l1_ratio must be from 0 to 1, not {self.l1_ratio!r}')
         if self.cv is not None and (
@@ -791,18 +1315,66 @@ class LogitEncoder(utils.SupervisedTransformerMixin, utils.BaseEncoder):
                 or self.max_iter < 1):
             raise ValueError(
                 f'max_iter must be a positive integer, not {self.max_iter!r}')
+        self._validate_lumping_parameters()
+
+    def _validate_lumping_parameters(self) -> None:
+        """Checks the `min_group_size` parameters, as `category_encoders` does.
+
+        Raises:
+            ValueError: if a lumping parameter has an invalid value or they
+                conflict.
+
+        """
+        if self.min_group_size is not None and not (
+                _is_number(self.min_group_size) and self.min_group_size > 0):
+            raise ValueError(
+                'min_group_size must be a positive number or None, not '
+                f'{self.min_group_size!r}')
+        if self.min_group_name is not None and self.min_group_size is None:
+            raise ValueError(
+                '`min_group_name` only works when `min_group_size` is set.')
+        if self.combine_min_nan_groups not in _COMBINE_OPTIONS:
+            raise ValueError(
+                "'combine_min_nan_groups' should be one of: ['force', True, "
+                'False, None].')
+        if (
+                self.combine_min_nan_groups == 'force'
+                and self.handle_missing == 'return_nan'):
+            raise ValueError(
+                "Cannot have `handle_missing` == 'return_nan' and "
+                "'combine_min_nan_groups' == 'force'.")
 
     """ Properties """
 
     @property
-    def _encoded_columns(self) -> list[Any]:
-        """Returns every column that is encoded, including interactions.
+    def mapping(self) -> dict[Any, pd.Series | pd.DataFrame]:
+        """Returns `mapping_`, under `category_encoders`' name.
 
         Returns:
-            `cols_` followed by `interaction_cols_`.
+            The fitted mapping from ordinal codes to encoded values.
 
         """
-        return [*self.cols_, *self.interaction_cols_]
+        return self.mapping_
+
+    @property
+    def ordinal_encoder(self) -> OrdinalEncoder:
+        """Returns `ordinal_encoder_`, under `category_encoders`' name.
+
+        Returns:
+            The fitted ordinal encoder.
+
+        """
+        return self.ordinal_encoder_
+
+    @property
+    def _encoded_columns(self) -> list[Any]:
+        """Returns every column that is encoded, including combined columns.
+
+        Returns:
+            `cols_` followed by the interaction and composite columns.
+
+        """
+        return [*self.cols_, *(group.name for group in self._groups)]
 
 
 @dataclasses.dataclass(frozen = True)
@@ -821,6 +1393,7 @@ class _ModelSettings:
         reference: one of `_logit_models.REFERENCES`.
         max_iter: largest number of solver iterations.
         reference_class: index of the reference class.
+        n_classes: number of classes of the outcome.
         uncertainty: whether to compute standard errors.
 
     """
@@ -833,6 +1406,7 @@ class _ModelSettings:
     reference: _logit_models.Reference
     max_iter: int
     reference_class: int
+    n_classes: int
     uncertainty: bool
 
     """ Public Methods """
@@ -855,6 +1429,7 @@ class _ModelSettings:
             codes = codes,
             target = target,
             reference_class = self.reference_class,
+            n_classes = self.n_classes,
             encoding = self.encoding,
             model = self.model,
             backend = self.backend,
@@ -863,6 +1438,21 @@ class _ModelSettings:
             reference = self.reference,
             max_iter = self.max_iter,
             uncertainty = self.uncertainty)
+
+
+def _is_number(value: Any) -> bool:
+    """Returns whether `value` is a real number (and not a boolean).
+
+    Args:
+        value: value to check.
+
+    Returns:
+        Whether `value` is an int or float (of Python or numpy) other than a
+        boolean.
+
+    """
+    return isinstance(value, numbers.Real) and not isinstance(
+        value, (bool, np.bool_))
 
 
 def _encode_fold(
@@ -888,8 +1478,7 @@ def _encode_fold(
 
     """
     encodings = settings.fit(codes = codes[train], target = target[train])
-    n_classes = encodings.columns[0].prior.size if encodings.columns else 0
-    shape = (test.size, codes.shape[1], n_classes)
+    shape = (test.size, codes.shape[1], settings.n_classes - 1)
     values = np.empty(shape)
     errors = np.full(shape, np.nan)
     for position, column in enumerate(encodings.columns):

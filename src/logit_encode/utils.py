@@ -25,6 +25,7 @@ from __future__ import annotations
 import abc
 import dataclasses
 import numbers
+import warnings
 from typing import Any, cast
 
 import numpy as np
@@ -55,6 +56,10 @@ class OutputColumn:
             `get_feature_names_out`, such as '_se'.
         encoded: whether the encoder makes the column (rather than passing
             an input column through).
+        role: what an encoded column holds, such as 'value', 'se', or
+            'count', so that encoders never have to parse it from the label.
+        class_index: for a column that belongs to one class of the outcome,
+            the class's position among the modeled classes.
 
     """
 
@@ -62,6 +67,8 @@ class OutputColumn:
     sources: tuple[Any, ...]
     suffix: str = ''
     encoded: bool = True
+    role: str = 'value'
+    class_index: int = 0
 
 
 class BaseEncoder(BaseEstimator, abc.ABC):
@@ -70,17 +77,23 @@ class BaseEncoder(BaseEstimator, abc.ABC):
     Attributes:
         cols_: the columns that were encoded.
         invariant_cols_: the encoded columns dropped by `drop_invariant`.
+        feature_names_out_: names of the output columns, as in
+            `category_encoders`.
         n_features_in_: number of columns seen in fitting.
         feature_names_in_: names of the columns seen in fitting, if they
             were all strings.
 
     """
 
+    # Fitted state that the public methods share.
+    _columns: list[Any]
+    _dtypes: dict[Any, Any]
+    _output_spec: list[OutputColumn]
+
     """ Initialization Methods """
 
-    def __init__(
+    def __init__(  # noqa: PLR0917
         self,
-        *,
         verbose: int = 0,
         cols: list[Any] | str | None = None,
         drop_invariant: bool = False,
@@ -89,11 +102,14 @@ class BaseEncoder(BaseEstimator, abc.ABC):
         handle_unknown: Any = 'value') -> None:
         """Stores the parameters without validating them, as sklearn requires.
 
+        The parameters can be passed by position, in `category_encoders`'
+        order, so that the encoders are drop-in replacements.
+
         Args:
             verbose: verbosity of the output. 0 for none.
-            cols: columns to encode. If None, every object, string, categorical,
-                and boolean column is encoded. If 'all', every column is
-                encoded.
+            cols: columns to encode. If None, every object, string, and
+                categorical column is encoded, as in `category_encoders`. If
+                'all', every column is encoded.
             drop_invariant: whether to drop encoded columns with no variance in
                 the training data.
             return_df: whether `transform` returns a pandas DataFrame
@@ -184,6 +200,13 @@ class BaseEncoder(BaseEstimator, abc.ABC):
         self._check_missing(X_frame)
         self._fit(X_frame, y_series)
         self._output_spec = self._output_columns()
+        labels = pd.Index([column.label for column in self._output_spec])
+        if labels.has_duplicates:
+            duplicates = sorted(set(labels[labels.duplicated()]), key = str)
+            raise ValueError(
+                f'The output would have duplicate columns {duplicates}. '
+                'Rename the input columns (or outcome classes) that make '
+                'them.')
         self.invariant_cols_: list[Any] = []
         if self.drop_invariant:
             encoded = self._encode(X_frame.copy())
@@ -191,7 +214,38 @@ class BaseEncoder(BaseEstimator, abc.ABC):
                 column.label for column in self._output_spec
                 if column.encoded
                 and len(pd.unique(encoded[column.label])) <= 1]
+        self.feature_names_out_ = self.get_feature_names_out()
         return self
+
+    def get_feature_names(self) -> np.ndarray:
+        """Returns the output column names (deprecated, as in sklearn).
+
+        Kept for code written for `category_encoders`, which also deprecates
+        it.
+
+        Returns:
+            The same names as `get_feature_names_out`.
+
+        """
+        warnings.warn(
+            '`get_feature_names` is deprecated in all of sklearn. Use '
+            '`get_feature_names_out` instead.',
+            FutureWarning,
+            stacklevel = 2)
+        return self.get_feature_names_out()
+
+    def get_feature_names_in(self) -> np.ndarray:
+        """Returns the names of the columns seen in fitting.
+
+        As in `category_encoders`, these are the DataFrame's column labels,
+        or 0, 1, ... for an array.
+
+        Returns:
+            The input columns' labels.
+
+        """
+        check_is_fitted(self, 'cols_')
+        return np.asarray(self._columns, dtype = object)
 
     def get_feature_names_out(
         self,
@@ -199,8 +253,9 @@ class BaseEncoder(BaseEstimator, abc.ABC):
         """Returns the names of the transformed columns.
 
         Args:
-            input_features: names of the input columns, or None to use
-                `feature_names_in_` (or 'x0', 'x1', ... without them).
+            input_features: names of the input columns, or None to use the
+                output's column labels, as `category_encoders` does (the
+                input's column names, or 0, 1, ... for an array).
 
         Returns:
             The output column names, without the columns dropped by
@@ -208,11 +263,18 @@ class BaseEncoder(BaseEstimator, abc.ABC):
 
         """
         check_is_fitted(self, 'cols_')
+        dropped = set(self.invariant_cols_)
+        if input_features is None:
+            # As in `category_encoders`, the names are the output's column
+            # labels (integers for an array's pass-through columns).
+            return np.asarray(
+                [column.label for column in self._output_spec
+                 if column.label not in dropped],
+                dtype = object)
         names = dict(zip(
             self._columns,
             _check_feature_names_in(self, input_features),
             strict = True))
-        dropped = set(self.invariant_cols_)
         return np.asarray(
             ['|'.join(str(names[source]) for source in column.sources)
              + column.suffix
@@ -293,9 +355,12 @@ class BaseEncoder(BaseEstimator, abc.ABC):
 
         """
         if self.cols is None:
-            return X.select_dtypes(
-                include = ['object', 'string', 'category', 'bool']
-            ).columns.tolist()
+            # The same columns that `category_encoders` selects.
+            return [
+                column for column, dtype in X.dtypes.items()
+                if pd.api.types.is_object_dtype(dtype)
+                or pd.api.types.is_string_dtype(dtype)
+                or isinstance(dtype, pd.CategoricalDtype)]
         if isinstance(self.cols, str) and self.cols.lower() == 'all':
             return X.columns.tolist()
         if isinstance(self.cols, (str, numbers.Integral)):
@@ -362,8 +427,8 @@ class BaseEncoder(BaseEstimator, abc.ABC):
 
         Raises:
             TypeError: if `X` is sparse.
-            ValueError: if `X` is not two-dimensional, is empty, or has
-                complex numbers.
+            ValueError: if `X` is not two-dimensional, is empty, has
+                duplicate columns, or has complex numbers.
 
         Returns:
             `X` as a DataFrame.
@@ -379,6 +444,9 @@ class BaseEncoder(BaseEstimator, abc.ABC):
             frame = X.copy()
         else:
             array = np.asarray(X)
+            if isinstance(X, (list, tuple)) and array.ndim == 1:
+                # As in `category_encoders`, a flat list is one column.
+                array = array.reshape(-1, 1)
             if array.ndim != _TABLE_DIMENSIONS:
                 raise ValueError(
                     f'Expected 2D array, got {array.ndim}D array instead. '
@@ -391,15 +459,87 @@ class BaseEncoder(BaseEstimator, abc.ABC):
             raise ValueError(
                 f'Found array with 0 {kind} (shape={frame.shape}) while a '
                 'minimum of 1 is required.')
+        if frame.columns.has_duplicates:
+            duplicates = sorted(
+                set(frame.columns[frame.columns.duplicated()]), key = str)
+            raise ValueError(f'X has duplicate columns {duplicates}')
         for dtype in frame.dtypes:
             if pd.api.types.is_complex_dtype(dtype):
                 raise ValueError('Complex data not supported')
-        validate_data(self, X = frame, reset = reset, skip_check_array = True)
+        checked = frame
+        if not reset and self._extra_columns(frame):
+            checked = frame[self._columns]
+        validate_data(
+            self, X = checked, reset = reset, skip_check_array = True)
         if reset:
             self._columns = frame.columns.tolist()
+            self._dtypes = frame.dtypes.to_dict()
         elif not isinstance(X, (pd.DataFrame, pd.Series)):
             frame.columns = self._columns
         return frame
+
+    def _extra_columns(self, frame: pd.DataFrame) -> list[Any]:
+        """Returns a DataFrame's columns that were not seen in fitting.
+
+        As in `category_encoders` (GH #367), a DataFrame to transform may
+        have extra columns, which pass through, as long as it has every
+        column seen in fitting, in the same order.
+
+        Args:
+            frame: data to transform.
+
+        Returns:
+            The extra columns, or an empty list if there are none or the
+            fitted columns are missing or out of order (which validation
+            then reports).
+
+        """
+        fitted = set(self._columns)
+        if len(frame.columns) <= len(self._columns):
+            return []
+        present = [column for column in frame.columns if column in fitted]
+        if present != self._columns:
+            return []
+        return [column for column in frame.columns if column not in fitted]
+
+    def _place_extra_columns(
+        self,
+        encoded: pd.DataFrame,
+        frame: pd.DataFrame,
+        extras: list[Any]) -> pd.DataFrame:
+        """Adds extra input columns to the output, where they were in the input.
+
+        Args:
+            encoded: the encoded data.
+            frame: the input data, with the extra columns.
+            extras: the extra columns.
+
+        Returns:
+            `encoded` with the extra columns, each placed among the encoded
+            columns as it was among the input columns. Columns made from
+            several input columns stay at the end.
+
+        """
+        by_source: dict[Any, list[Any]] = {}
+        combined = []
+        for column in self._output_spec:
+            if column.label not in encoded.columns:
+                continue
+            if len(column.sources) == 1:
+                by_source.setdefault(column.sources[0], []).append(
+                    column.label)
+            else:
+                combined.append(column.label)
+        order: list[Any] = []
+        for label in frame.columns:
+            if label in extras:
+                order.append(label)
+            else:
+                order.extend(by_source.get(label, []))
+        result = encoded.copy()
+        for label in extras:
+            result[label] = frame[label]
+        return result[order + combined]
 
     def _validate_target(self, y: Any) -> pd.Series:
         """Checks an outcome and converts it to a Series.
@@ -430,6 +570,18 @@ class BaseEncoder(BaseEstimator, abc.ABC):
             raise ValueError(
                 'The target column y must not contain missing values.')
         return series
+
+    """ Properties """
+
+    @property
+    def invariant_cols(self) -> list[Any]:
+        """Returns `invariant_cols_`, under `category_encoders`' name.
+
+        Returns:
+            The output columns dropped by `drop_invariant`.
+
+        """
+        return self.invariant_cols_
 
     """ Dunder Methods """
 
@@ -518,7 +670,12 @@ class SupervisedTransformerMixin(TransformerMixin):
                 X_frame)
         encoder._check_missing(X_frame)
         if any(column.encoded for column in encoder._output_spec):
-            X_frame = encoder._encode(X_frame, y_series)
+            extras = encoder._extra_columns(X_frame)
+            encoded = encoder._encode(X_frame, y_series)
+            if extras:
+                encoded = encoder._place_extra_columns(
+                    encoded, X_frame, extras)
+            X_frame = encoded
         return encoder._finish(
             X_frame,
             override_return_df = override_return_df)

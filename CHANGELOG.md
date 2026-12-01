@@ -6,6 +6,33 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+* Added `LogitEncoder.get_mapping`, which returns tables of each category's
+  encoded values (with standard errors and counts when requested), and
+  `LogitEncoder.inverse_transform`, which converts encoded data back to its
+  categories.
+* Made `LogitEncoder` a drop-in replacement for the supervised
+  `category_encoders` encoders: the same parameters in the same order
+  (including `min_group_size`, `min_group_name`, `combine_min_nan_groups`,
+  `composite_cols`, and `keep_components`, implemented with
+  `category_encoders`' own helpers), the same `mapping`, `ordinal_encoder`,
+  `invariant_cols`, and `feature_names_out_` attributes, the
+  `get_feature_names_in` and deprecated `get_feature_names` methods, the same
+  default columns (booleans are no longer encoded by default), the same
+  feature names for arrays, flat lists as one column, and extra DataFrame
+  columns passed through `transform` in place.
+* Fixed multiclass outcomes whose class names end in "se" (such as "false"
+  or "house"), which were mistaken for standard error columns.
+* Fixed columns that are not encoded losing their dtype (such as
+  'category') in the output.
+* Raised clear errors for duplicate input columns, output columns that would
+  have the same name, non-numeric `C` or `l1_ratio`, and continuous
+  outcomes.
+* Added tests of the new methods, of compatibility with `category_encoders`,
+  and of edge cases.
+* Added a comparison with scikit-learn and `category_encoders` to the
+  README: a plot and table of the best encoders' mean AUC on the nine
+  benchmark datasets where every encoder ran, written by
+  `python -m benchmarks.readme`.
 * Compared the benchmark encoders by their mean AUC (overall and by
   classifier) on the same datasets instead of by mean rank, which hid how
   small most differences are.

@@ -632,8 +632,7 @@ def test_interactions_with_missing_values_and_names() -> None:
         cols = [0, 1],
         interactions = [(0, 1)],
         cv = None).fit(X.to_numpy(), y)
-    assert list(array_encoder.get_feature_names_out()) == [
-        'x0', 'x1', 'x2', 'x0|x1']
+    assert list(array_encoder.get_feature_names_out()) == [0, 1, 2, '0|1']
     names = array_encoder.get_feature_names_out(['a', 'b', 'c'])
     assert list(names) == ['a', 'b', 'c', 'a|b']
 
