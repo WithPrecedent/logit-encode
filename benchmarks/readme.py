@@ -1,11 +1,11 @@
 """Writes the README's comparison with scikit-learn and category_encoders.
 
-The comparison covers the datasets where every encoder ran, and shows
-scikit-learn's `TargetEncoder`, the `category_encoders` encoders with the
-highest mean AUC, and the `LogitEncoder` settings (with the sklearn backend)
-with the highest mean AUC. It writes a table and a short description between
-`START_MARKER` and `END_MARKER` in `README`, and a dot plot (in light and
-dark versions) to `IMAGE_FOLDER`.
+The comparison covers the datasets where every encoder ran, and shows, on
+each dataset, the best `LogitEncoder` setting (with the sklearn backend), the
+best `category_encoders` encoder, and scikit-learn's `TargetEncoder`. It
+writes a table and a short description between `START_MARKER` and
+`END_MARKER` in `README`, and a dot plot (in light and dark versions) to
+`IMAGE_FOLDER`.
 
     uv run --group benchmarks python -m benchmarks.readme
 
@@ -14,14 +14,11 @@ Contents:
     START_MARKER: marks the start of the generated comparison.
     END_MARKER: marks the end of the generated comparison.
     IMAGE_FOLDER: where the plots are saved.
-    N_CATEGORY_ENCODERS: number of `category_encoders` encoders shown.
-    N_LOGIT_SETTINGS: number of `LogitEncoder` settings shown.
     Theme: colors for a light or dark plot.
     THEMES: the light and dark themes.
-    comparison_encoders: picks the encoders to compare.
     comparison_section: makes the README's comparison text and table.
-    plot_comparison: draws the comparison as a grid of dot plots, one per
-        dataset.
+    best_by_library: finds each library's best encoder on each dataset.
+    plot_comparison: draws each library's best encoder on each dataset.
     main: writes the README section and the plots.
 
 """
@@ -29,6 +26,7 @@ Contents:
 from __future__ import annotations
 
 import dataclasses
+import itertools
 import pathlib
 
 import matplotlib as mpl
@@ -36,10 +34,10 @@ import matplotlib as mpl
 mpl.use('Agg')
 
 import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
+from matplotlib.colors import to_rgba
 from matplotlib.lines import Line2D
-from matplotlib.ticker import FormatStrFormatter, MaxNLocator
+from matplotlib.ticker import FormatStrFormatter, MultipleLocator
 
 from benchmarks import datasets, report
 
@@ -48,8 +46,6 @@ README: pathlib.Path = ROOT / 'README.md'
 START_MARKER: str = '<!-- comparison start -->'
 END_MARKER: str = '<!-- comparison end -->'
 IMAGE_FOLDER: pathlib.Path = ROOT / 'docs' / 'img'
-N_CATEGORY_ENCODERS: int = 5
-N_LOGIT_SETTINGS: int = 3
 
 # Images are linked by absolute URL so they show on GitHub, PyPI, and the
 # documentation site, which include the README from different folders.
@@ -57,16 +53,28 @@ _IMAGE_URL: str = (
     'https://raw.githubusercontent.com/WithPrecedent/logit-encode/main/'
     'docs/img')
 _DOCS_URL: str = 'https://WithPrecedent.github.io/logit-encode/benchmarks'
-_FAMILIES: dict[str, str] = {
-    'sklearn': 'scikit-learn',
-    'category_encoders': 'category_encoders',
-    'logit_encode': 'logit-encode'}
 # Small numbers are written as words in the README's prose.
 _WORDS: dict[int, str] = dict(enumerate(
     ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight',
      'nine', 'ten']))
-# Panels per row of the plot.
-_GRID_COLUMNS: int = 3
+# The order of the libraries in the key.
+_KEY_ORDER: tuple[str, ...] = (
+    'logit_encode', 'category_encoders', 'sklearn')
+_KEY_LABELS: dict[str, str] = {
+    'logit_encode': 'Best LogitEncoder setting',
+    'category_encoders': 'Best category_encoders encoder',
+    'sklearn': 'scikit-learn TargetEncoder'}
+# Opacity of the dots' fill, so that overlapping dots show through.
+_DOT_ALPHA: float = 0.45
+# Right edge (as a share of the width) of the plot, leaving room for
+# each dataset's best encoders' names.
+_PLOT_RIGHT: float = 0.76
+# The AUC axis that every dataset band shares, and the step between ticks.
+_SCALE: tuple[float, float] = (0.5, 1.0)
+_TICK_STEP: float = 0.05
+# Heights (in inches) of each dataset band and of the title and key.
+_BAND_HEIGHT: float = 0.5
+_HEADER_HEIGHT: float = 1.9
 
 
 @dataclasses.dataclass(frozen = True)
@@ -83,6 +91,7 @@ class Theme:
         text: color of titles and values.
         secondary: color of axis labels, ticks, and the legend.
         grid: color of the gridlines.
+        divider: color of the lines between the dataset columns.
         library_colors: color of each library's dots.
 
     """
@@ -92,6 +101,7 @@ class Theme:
     text: str
     secondary: str
     grid: str
+    divider: str
     library_colors: dict[str, str]
 
 
@@ -102,6 +112,7 @@ THEMES: tuple[Theme, ...] = (
         text = '#191919',
         secondary = '#666666',
         grid = '#e7e7e7',
+        divider = '#c2c2c2',
         library_colors = {
             'logit_encode': '#257de0',
             'category_encoders': '#f47230',
@@ -112,6 +123,7 @@ THEMES: tuple[Theme, ...] = (
         text = '#efefef',
         secondary = '#9c9c9c',
         grid = '#303030',
+        divider = '#5a5a5a',
         library_colors = {
             'logit_encode': '#338ced',
             'category_encoders': '#e76624',
@@ -121,162 +133,169 @@ THEMES: tuple[Theme, ...] = (
 """ Public Functions """
 
 
-def comparison_encoders(auc: pd.DataFrame, names: list[str]) -> list[str]:
-    """Picks the encoders to compare.
+def comparison_section(auc: pd.DataFrame, names: list[str]) -> str:
+    """Makes the README's comparison text, plot, and table.
 
     Args:
         auc: mean AUC by dataset, encoder, and classifier, from
             `report.mean_scores`.
-        names: datasets to rank the encoders on.
-
-    Returns:
-        scikit-learn's `TargetEncoder`, then the `N_CATEGORY_ENCODERS`
-        `category_encoders` encoders, then the `N_LOGIT_SETTINGS`
-        `LogitEncoder` settings with the sklearn backend, each group in
-        order of mean AUC on `names` (over every classifier).
-
-    """
-    means = (
-        auc[auc['dataset'].isin(names)]
-        .groupby(['family', 'encoder'])['value'].mean()
-        .sort_values(ascending = False)
-        .reset_index())
-    category_encoders = means[means['family'] == 'category_encoders']
-    logit = means[
-        (means['family'] == 'logit_encode')
-        & ~means['encoder'].str.contains('statsmodels')]
-    return [
-        'sklearn.Target',
-        *category_encoders['encoder'].head(N_CATEGORY_ENCODERS),
-        *logit['encoder'].head(N_LOGIT_SETTINGS)]
-
-
-def comparison_section(
-    auc: pd.DataFrame,
-    names: list[str],
-    encoders: list[str]) -> str:
-    """Makes the README's comparison text, plot, and table.
-
-    Args:
-        auc: mean AUC by dataset, encoder, and classifier.
         names: datasets in the comparison.
-        encoders: encoders in the comparison.
 
     Returns:
         Markdown with a description, the plot (light or dark to match the
-        reader's theme), and a table of each encoder's mean AUC.
+        reader's theme), and a table of each library's best encoder and its
+        mean AUC on each dataset.
 
     """
     links = {
         spec.name: f'[{spec.name}](https://www.openml.org/d/{spec.data_id})'
         for spec in datasets.DATASETS}
     listed = ', '.join(links[name] for name in names[:-1])
-    subset = auc[auc['dataset'].isin(names) & auc['encoder'].isin(encoders)]
-    table = report.auc_summary(subset, 'encoder')
-    families = subset.groupby('encoder')['family'].first()
-    table.insert(0, 'Library', [
-        _FAMILIES[families[name]] for name in table.index])
-    table.index = [report.display_name(name) for name in table.index]
-    table.index.name = 'Encoder'
+    best = best_by_library(auc, names).set_index(['dataset', 'family'])
+    rows = []
+    for name in names:
+        logit = best.loc[(name, 'logit_encode')]
+        other = best.loc[(name, 'category_encoders')]
+        target = best.loc[(name, 'sklearn')]
+        rows.append({
+            'Dataset': links[name],
+            'Best LogitEncoder setting': report.display_name(
+                logit['encoder']).removeprefix('Logit '),
+            'LogitEncoder AUC': f'{logit["value"]:.3f}',
+            'Best category_encoders encoder': report.display_name(
+                other['encoder']),
+            'category_encoders AUC': f'{other["value"]:.3f}',
+            'TargetEncoder AUC': f'{target["value"]:.3f}'})
+    table = pd.DataFrame(rows)
     picture = (
         '<picture>\n'
         '  <source media="(prefers-color-scheme: dark)" '
         f'srcset="{_IMAGE_URL}/comparison-dark.png">\n'
         f'  <img src="{_IMAGE_URL}/comparison-light.png" '
-        'alt="Dot plot of each encoder\'s mean AUC on each of the nine '
-        'datasets">\n'
+        'alt="Dot plot of each library\'s best encoder\'s mean AUC on each '
+        'of the nine datasets">\n'
         '</picture>')
     return (
-        "The plot and table compare scikit-learn's `TargetEncoder`, the "
-        f'{_WORDS[N_CATEGORY_ENCODERS]} `category_encoders` encoders, and '
-        f'the {_WORDS[N_LOGIT_SETTINGS]} `LogitEncoder` settings with the '
-        f'highest mean AUC on the {_WORDS[len(names)]} benchmark datasets '
-        'where every encoder '
+        'The plot and table compare the best `LogitEncoder` setting, the '
+        "best `category_encoders` encoder, and scikit-learn's "
+        '`TargetEncoder` on each of the '
+        f'{_WORDS[len(names)]} benchmark datasets where every encoder '
         f'ran: {listed}, and {links[names[-1]]} (all from OpenML). Each '
         'dot is the area under the ROC curve (AUC) on held-out data, '
         'averaged over five cross-validation folds and three classifiers '
         '(logistic regression, gradient boosting, and random forest); '
-        'higher is better. Each dataset has its own scale, since some are '
-        'much harder to predict than others. The `LogitEncoder` settings '
-        "shown all use the joint model (the default).\n\n"
+        'higher is better. Every dataset is on the same scale, from 0.5 to '
+        '1, so encoders with similar AUCs overlap; the table below gives '
+        "the exact values and names each dataset's best encoders.\n\n"
         f'{picture}\n\n'
-        f'{report.markdown_table(table)}\n\n'
+        f'{report.markdown_table(table, index = False)}\n\n'
         f'The [benchmarks]({_DOCS_URL}) compare every encoder, including on '
         'four datasets with thousands of categories per column, where '
         '`LogitEncoder` has the highest AUC by a wider margin.')
 
 
+def best_by_library(auc: pd.DataFrame, names: list[str]) -> pd.DataFrame:
+    """Finds each library's best encoder on each dataset.
+
+    The `LogitEncoder` settings are those with the sklearn backend, since
+    the statsmodels backend gives the same values.
+
+    Args:
+        auc: mean AUC by dataset, encoder, and classifier, from
+            `report.mean_scores`.
+        names: datasets to compare on.
+
+    Returns:
+        One row per dataset and library, with the best encoder (by mean AUC
+        over the classifiers) in 'encoder' and its mean AUC in 'value'.
+
+    """
+    subset = auc[
+        auc['dataset'].isin(names)
+        & ~auc['encoder'].str.contains('statsmodels')]
+    means = subset.groupby(
+        ['dataset', 'family', 'encoder'], observed = True)[
+        'value'].mean().reset_index()
+    best = means.loc[means.groupby(
+        ['dataset', 'family'], observed = True)['value'].idxmax()]
+    return best.reset_index(drop = True)
+
+
 def plot_comparison(
     auc: pd.DataFrame,
     names: list[str],
-    encoders: list[str],
     theme: Theme) -> plt.Figure:
-    """Draws the comparison as a grid of dot plots, one per dataset.
+    """Draws each library's best encoder on each dataset.
 
-    Each panel has one row per encoder, named on the left of each row of
-    panels and in the same order (highest mean AUC first) in every panel,
-    and its own AUC scale. Each library has one color.
+    Each dataset is a band across the width, named on the left, with one
+    dot per library (its best encoder on that dataset) on one horizontal
+    line at its AUC. Every band has the same AUC scale (`_SCALE`), labeled
+    once at the bottom. The best `LogitEncoder` setting and
+    `category_encoders` encoder are named on the right of each band. Lines
+    separate the bands, and each library has one color.
 
     Args:
         auc: mean AUC by dataset, encoder, and classifier.
-        names: datasets in the comparison, one panel each.
-        encoders: encoders in the comparison, from `comparison_encoders`.
+        names: datasets in the comparison, one band each.
         theme: colors for a light or dark plot.
 
     Returns:
         The figure.
 
     """
-    subset = auc[auc['dataset'].isin(names) & auc['encoder'].isin(encoders)]
-    means = subset.groupby(['dataset', 'encoder'], observed = True)[
-        'value'].mean()
-    families = subset.groupby('encoder')['family'].first()
-    order = list(
-        subset.groupby('encoder')['value'].mean().sort_values(
-            ascending = False).index)
-    labels = _row_labels(order)
-    rows = np.arange(len(order))[::-1]
+    best = best_by_library(auc, names).set_index(['dataset', 'family'])
     plt.rcParams['font.family'] = ['Segoe UI', 'Arial', 'DejaVu Sans']
-    n_rows = int(np.ceil(len(names) / _GRID_COLUMNS))
-    figure, axes = plt.subplots(
-        n_rows, _GRID_COLUMNS,
-        figsize = (10.0, 2.75 * n_rows + 1.3),
-        sharey = True,
-        facecolor = theme.surface,
-        squeeze = False)
-    colors = [theme.library_colors[families[name]] for name in order]
-    for index, axis in enumerate(axes.flat):
-        if index >= len(names):
-            axis.set_visible(False)
-            continue
-        name = names[index]
-        values = [means[(name, encoder)] for encoder in order]
+    height = _BAND_HEIGHT * len(names) + _HEADER_HEIGHT
+    figure = plt.figure(figsize = (10.0, height), facecolor = theme.surface)
+    grid = figure.add_gridspec(
+        len(names), 1,
+        left = 0.17, right = _PLOT_RIGHT,
+        top = 1 - (_HEADER_HEIGHT - 0.15) / height,
+        bottom = 0.75 / height,
+        hspace = 0.35)
+    axes = [figure.add_subplot(grid[index, 0]) for index in range(len(names))]
+    for index, (axis, name) in enumerate(zip(axes, names, strict = True)):
         axis.set_facecolor(theme.surface)
-        for row in rows:
-            axis.axhline(row, color = theme.grid, linewidth = 0.8, zorder = 0)
-        axis.scatter(
-            values, rows,
-            s = 70,
-            c = colors,
-            edgecolors = theme.surface,
-            linewidths = 1.5,
-            zorder = 3)
-        _style_axis(axis, name, theme)
-        axis.set_yticks(rows, labels)
-        axis.set_ylim(-0.6, len(order) - 0.4)
+        axis.axhline(0.0, color = theme.grid, linewidth = 1.0, zorder = 1)
+        for family in reversed(_KEY_ORDER):
+            if (name, family) not in best.index:
+                continue
+            axis.plot(
+                best.loc[(name, family), 'value'], 0.0,
+                linestyle = 'none',
+                marker = 'o',
+                markersize = 13,
+                # A see-through fill and a solid outline keep every dot
+                # visible where dots overlap.
+                markerfacecolor = to_rgba(
+                    theme.library_colors[family], _DOT_ALPHA),
+                markeredgecolor = theme.library_colors[family],
+                markeredgewidth = 1.8,
+                zorder = 3)
+        _style_axis(axis, name, theme, bottom = index == len(names) - 1)
+        position = axis.get_position()
+        figure.text(
+            _PLOT_RIGHT + 0.02, (position.y0 + position.y1) / 2,
+            _winners_label(best, name),
+            color = theme.secondary, fontsize = 9.5, va = 'center',
+            linespacing = 1.3)
+    _add_dividers(figure, axes, theme)
+    top = 1 - 0.18 / height
     figure.text(
-        0.012, 0.99,
-        'Mean AUC on the nine datasets where every encoder ran',
+        0.012, top,
+        "Each library's best encoder on the nine datasets",
         color = theme.text, fontsize = 16, fontweight = 'bold', va = 'top')
     figure.text(
-        0.012, 0.955,
-        'Averaged over five folds and three classifiers. Higher (further '
-        'right) is better; each dataset has its own scale.',
+        0.012, top - 0.36 / height,
+        'Mean AUC over five folds and three classifiers. Further right is '
+        'better.',
         color = theme.secondary, fontsize = 11.5, va = 'top')
-    _add_library_key(figure, families, theme)
-    figure.subplots_adjust(
-        left = 0.2, right = 0.975, top = 0.865, bottom = 0.04,
-        wspace = 0.12, hspace = 0.42)
+    _add_key(figure, theme, top - 0.95 / height)
+    first = axes[0].get_position()
+    figure.text(
+        _PLOT_RIGHT + 0.02, first.y1 + 0.2 / height, 'Best encoders',
+        color = theme.text, fontsize = 10, fontweight = 'bold',
+        va = 'bottom')
     return figure
 
 
@@ -284,8 +303,7 @@ def main() -> None:
     """Writes the README section and the light and dark plots."""
     auc = report.mean_scores(report.load_results())
     names = report.complete_datasets(auc)
-    encoders = comparison_encoders(auc, names)
-    section = comparison_section(auc, names, encoders)
+    section = comparison_section(auc, names)
     text = README.read_text(encoding = 'utf-8')
     before, rest = text.split(START_MARKER)
     _, after = rest.split(END_MARKER)
@@ -294,7 +312,7 @@ def main() -> None:
         encoding = 'utf-8')
     IMAGE_FOLDER.mkdir(parents = True, exist_ok = True)
     for theme in THEMES:
-        figure = plot_comparison(auc, names, encoders, theme)
+        figure = plot_comparison(auc, names, theme)
         path = IMAGE_FOLDER / f'comparison-{theme.name}.png'
         figure.savefig(path, dpi = 160, facecolor = theme.surface)
         plt.close(figure)
@@ -304,92 +322,137 @@ def main() -> None:
 """ Private Functions """
 
 
-def _add_library_key(
+def _add_dividers(
     figure: plt.Figure,
-    families: pd.Series,
+    axes: list[plt.Axes],
     theme: Theme) -> None:
-    """Adds a key to the libraries' colors below the title.
+    """Draws a horizontal line between each pair of dataset bands.
 
     Args:
         figure: the figure.
-        families: library of each encoder.
+        axes: the bands' axes, top to bottom.
         theme: colors for a light or dark plot.
 
     """
-    present = [family for family in _FAMILIES if family in set(families)]
+    renderer = figure.canvas.get_renderer()
+    for upper, lower in itertools.pairwise(axes):
+        # Halfway between one band's tick labels and the next band's top.
+        bottom = upper.get_tightbbox(renderer)
+        start = (
+            bottom.y0 / figure.bbox.height if bottom is not None
+            else upper.get_position().y0)
+        y = (start + lower.get_position().y1) / 2
+        figure.add_artist(Line2D(
+            [0.012, 0.975], [y, y],
+            transform = figure.transFigure,
+            color = theme.divider,
+            linewidth = 1.0))
+
+
+def _add_key(figure: plt.Figure, theme: Theme, y: float) -> None:
+    """Adds a one-row key to the libraries' colors below the title.
+
+    Args:
+        figure: the figure.
+        theme: colors for a light or dark plot.
+        y: height (as a share of the figure) of the key.
+
+    """
     handles = [
         Line2D(
             [], [],
             linestyle = 'none',
             marker = 'o',
-            markersize = 9,
-            markerfacecolor = theme.library_colors[family],
-            markeredgecolor = theme.surface)
-        for family in present]
+            markersize = 12,
+            markerfacecolor = to_rgba(
+                theme.library_colors[family], _DOT_ALPHA),
+            markeredgecolor = theme.library_colors[family],
+            markeredgewidth = 1.8)
+        for family in _KEY_ORDER]
     figure.legend(
-        handles, [_FAMILIES[family] for family in present],
-        loc = 'upper left',
-        bbox_to_anchor = (0.004, 0.93),
-        ncol = len(present),
+        handles, [_KEY_LABELS[family] for family in _KEY_ORDER],
+        loc = 'center left',
+        bbox_to_anchor = (0.005, y),
+        ncol = len(_KEY_ORDER),
         frameon = False,
         fontsize = 11.5,
-        handletextpad = 0.2,
-        columnspacing = 1.4,
+        handletextpad = 0.25,
+        columnspacing = 1.6,
+        borderaxespad = 0.0,
         labelcolor = theme.text)
 
 
-def _row_labels(encoders: list[str]) -> list[str]:
-    """Returns short row labels for the encoders.
-
-    `LogitEncoder` settings that share a model drop its name (the README
-    section says which model they use), and scikit-learn's encoder is named
-    as in its library.
+def _winners_label(best: pd.DataFrame, name: str) -> str:
+    """Names a dataset's best `LogitEncoder` and `category_encoders` encoder.
 
     Args:
-        encoders: results names of the encoders.
+        best: each library's best encoder, indexed by dataset and library.
+        name: the dataset.
 
     Returns:
-        A label for each encoder.
+        Two lines: the best `LogitEncoder` setting and the best
+        `category_encoders` encoder.
 
     """
-    names = [report.display_name(encoder) for encoder in encoders]
-    logit = [name for name in names if name.startswith('Logit ')]
-    models = {name.split(', ')[-1] for name in logit if ', ' in name}
-    labels = []
-    for encoder, name in zip(encoders, names, strict = True):
-        if encoder == 'sklearn.Target':
-            labels.append('sklearn TargetEncoder')
-        elif name.startswith('Logit ') and len(models) == 1:
-            labels.append(name.rsplit(', ', 1)[0])
-        else:
-            labels.append(name)
-    return labels
+    logit = report.display_name(
+        best.loc[(name, 'logit_encode'), 'encoder']).removeprefix('Logit ')
+    logit = logit.replace(' + uncertainty', ' + SE')
+    other = report.display_name(
+        best.loc[(name, 'category_encoders'), 'encoder'])
+    return f'Logit: {logit}\nce: {other}'
 
 
-def _style_axis(axis: plt.Axes, name: str, theme: Theme) -> None:
-    """Styles one dataset's panel.
+def _key_label(encoder: str) -> str:
+    """Returns an encoder's name in the key, without its library's prefix.
 
     Args:
-        axis: the panel.
-        name: the dataset's name, used as the panel's title.
-        theme: colors for a light or dark plot.
+        encoder: results name of the encoder.
+
+    Returns:
+        The name, such as 'coefficients' for a joint `LogitEncoder` setting
+        or 'TargetEncoder' for scikit-learn's.
 
     """
-    axis.set_title(
-        name, color = theme.text, fontsize = 12.5, fontweight = 'bold',
-        loc = 'left', pad = 6)
-    low, high = axis.get_xlim()
-    padding = (high - low) * 0.08
-    axis.set_xlim(low - padding, high + padding)
-    # Steps of 1, 2, or 5 in the last place (never 2.5), so three decimals
-    # show every tick exactly.
-    axis.xaxis.set_major_locator(MaxNLocator(nbins = 3, steps = [1, 2, 5, 10]))
-    axis.xaxis.set_major_formatter(FormatStrFormatter('%.3f'))
+    if encoder == 'sklearn.Target':
+        return 'TargetEncoder'
+    name = report.display_name(encoder).removeprefix('Logit ')
+    return name.removesuffix(', joint')
+
+
+def _style_axis(
+    axis: plt.Axes,
+    name: str,
+    theme: Theme,
+    bottom: bool) -> None:
+    """Styles one dataset's band, with its name on the left.
+
+    Every band has the same AUC scale (`_SCALE`) and gridlines, but only the
+    bottom band shows the axis's labels.
+
+    Args:
+        axis: the band.
+        name: the dataset's name.
+        theme: colors for a light or dark plot.
+        bottom: whether the band is the bottom one, which shows the axis.
+
+    """
+    axis.set_ylim(-1.0, 1.0)
+    axis.set_yticks([])
+    axis.set_ylabel(
+        name, color = theme.text, fontsize = 12, fontweight = 'bold',
+        rotation = 0, ha = 'right', va = 'center', labelpad = 14)
+    axis.set_xlim(*_SCALE)
+    axis.xaxis.set_major_locator(MultipleLocator(_TICK_STEP))
+    axis.xaxis.set_major_formatter(FormatStrFormatter('%.2f'))
     axis.tick_params(
-        axis = 'x', colors = theme.secondary, labelsize = 10.5, length = 0,
-        pad = 4)
-    axis.tick_params(
-        axis = 'y', colors = theme.text, labelsize = 11, length = 0, pad = 6)
+        axis = 'x', colors = theme.secondary, labelsize = 10.5,
+        length = 3 if bottom else 0, color = theme.grid, pad = 3,
+        labelbottom = bottom)
+    if bottom:
+        axis.set_xlabel(
+            'AUC', color = theme.secondary, fontsize = 11, labelpad = 6)
+    axis.grid(axis = 'x', color = theme.grid, linewidth = 0.8, zorder = 0)
+    axis.set_axisbelow(True)
     for spine in axis.spines.values():
         spine.set_visible(False)
 

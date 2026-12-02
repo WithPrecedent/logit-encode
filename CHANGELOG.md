@@ -6,10 +6,14 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+## 0.1.1
+
 * Redrew the README's comparison plot so it is readable at the README's
-  width: a three-by-three grid of dot plots, one per dataset, with each
-  encoder named on its row and colored by library, instead of nine narrow
-  panels with marker shapes and a legend.
+  width: one horizontal band per dataset with a dot for the best
+  `LogitEncoder` setting, the best `category_encoders` encoder, and
+  scikit-learn's `TargetEncoder`, a shared AUC scale from 0.5 to 1 labeled
+  once at the bottom, lines between the bands, the best encoders named
+  beside each band, and see-through dots so overlapping dots stay visible.
 * Added `LogitEncoder.get_mapping`, which returns tables of each category's
   encoded values (with standard errors and counts when requested), and
   `LogitEncoder.inverse_transform`, which converts encoded data back to its
@@ -34,9 +38,9 @@ All notable changes to this project will be documented in this file.
 * Added tests of the new methods, of compatibility with `category_encoders`,
   and of edge cases.
 * Added a comparison with scikit-learn and `category_encoders` to the
-  README: a plot and table of the best encoders' mean AUC on the nine
-  benchmark datasets where every encoder ran, written by
-  `python -m benchmarks.readme`.
+  README: a plot and table of each library's best encoder and its mean AUC
+  on each of the nine benchmark datasets where every encoder ran, written
+  by `python -m benchmarks.readme`.
 * Compared the benchmark encoders by their mean AUC (overall and by
   classifier) on the same datasets instead of by mean rank, which hid how
   small most differences are.

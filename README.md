@@ -67,24 +67,24 @@ separately for each column (`model = 'univariate'`). Either
 
 <!-- comparison start -->
 
-The plot and table compare scikit-learn's `TargetEncoder`, the five `category_encoders` encoders, and the three `LogitEncoder` settings with the highest mean AUC on the nine benchmark datasets where every encoder ran: [tic-tac-toe](https://www.openml.org/d/50), [credit-approval](https://www.openml.org/d/29), [credit-g](https://www.openml.org/d/31), [dresses-sales](https://www.openml.org/d/23381), [colic](https://www.openml.org/d/25), [churn](https://www.openml.org/d/40701), [telco-churn](https://www.openml.org/d/42178), [adult](https://www.openml.org/d/1590), and [bank-marketing](https://www.openml.org/d/1461) (all from OpenML). Each dot is the area under the ROC curve (AUC) on held-out data, averaged over five cross-validation folds and three classifiers (logistic regression, gradient boosting, and random forest); higher is better. Each dataset has its own scale, since some are much harder to predict than others. The `LogitEncoder` settings shown all use the joint model (the default).
+The plot and table compare the best `LogitEncoder` setting, the best `category_encoders` encoder, and scikit-learn's `TargetEncoder` on each of the nine benchmark datasets where every encoder ran: [tic-tac-toe](https://www.openml.org/d/50), [credit-approval](https://www.openml.org/d/29), [credit-g](https://www.openml.org/d/31), [dresses-sales](https://www.openml.org/d/23381), [colic](https://www.openml.org/d/25), [churn](https://www.openml.org/d/40701), [telco-churn](https://www.openml.org/d/42178), [adult](https://www.openml.org/d/1590), and [bank-marketing](https://www.openml.org/d/1461) (all from OpenML). Each dot is the area under the ROC curve (AUC) on held-out data, averaged over five cross-validation folds and three classifiers (logistic regression, gradient boosting, and random forest); higher is better. Every dataset is on the same scale, from 0.5 to 1, so encoders with similar AUCs overlap; the table below gives the exact values and names each dataset's best encoders.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/WithPrecedent/logit-encode/main/docs/img/comparison-dark.png">
-  <img src="https://raw.githubusercontent.com/WithPrecedent/logit-encode/main/docs/img/comparison-light.png" alt="Dot plot of each encoder's mean AUC on each of the nine datasets">
+  <img src="https://raw.githubusercontent.com/WithPrecedent/logit-encode/main/docs/img/comparison-light.png" alt="Dot plot of each library's best encoder's mean AUC on each of the nine datasets">
 </picture>
 
-| Encoder                       | Library           |   Mean AUC |   Logistic regression |   Gradient boosting |   Random forest |
-|:------------------------------|:------------------|-----------:|----------------------:|--------------------:|----------------:|
-| Logit coefficients, joint     | logit-encode      |      0.866 |                 0.859 |               0.869 |           0.870 |
-| Logit log odds, joint         | logit-encode      |      0.866 |                 0.858 |               0.870 |           0.869 |
-| Logit marginal effects, joint | logit-encode      |      0.865 |                 0.858 |               0.867 |           0.869 |
-| Polynomial                    | category_encoders |      0.863 |                 0.854 |               0.870 |           0.864 |
-| OneHot                        | category_encoders |      0.863 |                 0.852 |               0.868 |           0.869 |
-| WOE                           | category_encoders |      0.863 |                 0.842 |               0.872 |           0.873 |
-| Sum                           | category_encoders |      0.862 |                 0.854 |               0.868 |           0.866 |
-| GLMM                          | category_encoders |      0.862 |                 0.843 |               0.870 |           0.873 |
-| sklearn Target                | scikit-learn      |      0.861 |                 0.839 |               0.869 |           0.873 |
+| Dataset                                         | Best LogitEncoder setting          |   LogitEncoder AUC | Best category_encoders encoder   |   category_encoders AUC |   TargetEncoder AUC |
+|:------------------------------------------------|:-----------------------------------|-------------------:|:---------------------------------|------------------------:|--------------------:|
+| [tic-tac-toe](https://www.openml.org/d/50)      | log odds, joint                    |              0.998 | Hashing                          |                   0.998 |               0.928 |
+| [credit-approval](https://www.openml.org/d/29)  | log odds, univariate + uncertainty |              0.931 | Gray                             |                   0.930 |               0.929 |
+| [credit-g](https://www.openml.org/d/31)         | log odds, univariate               |              0.785 | CountTarget                      |                   0.791 |               0.784 |
+| [dresses-sales](https://www.openml.org/d/23381) | log odds, univariate               |              0.633 | GLMM                             |                   0.636 |               0.614 |
+| [colic](https://www.openml.org/d/25)            | log odds, univariate               |              0.904 | Summary                          |                   0.917 |               0.916 |
+| [churn](https://www.openml.org/d/40701)         | marginal effects, joint            |              0.903 | CatBoost                         |                   0.900 |               0.902 |
+| [telco-churn](https://www.openml.org/d/42178)   | log odds, joint                    |              0.840 | CatBoost                         |                   0.837 |               0.839 |
+| [adult](https://www.openml.org/d/1590)          | log odds, joint                    |              0.915 | CatBoost                         |                   0.912 |               0.914 |
+| [bank-marketing](https://www.openml.org/d/1461) | marginal effects, joint            |              0.919 | Helmert                          |                   0.921 |               0.918 |
 
 The [benchmarks](https://WithPrecedent.github.io/logit-encode/benchmarks) compare every encoder, including on four datasets with thousands of categories per column, where `LogitEncoder` has the highest AUC by a wider margin.
 
@@ -157,7 +157,7 @@ repository" button uses the same information, from
 [`CITATION.cff`](https://github.com/WithPrecedent/logit-encode/blob/main/CITATION.cff).
 
 > Yung, Corey Rayburn. 2026. *logit-encode: Encoding Categorical Features
-> with Logit Models* (version 0.1.0). Computer software.
+> with Logit Models* (version 0.1.1). Computer software.
 > https://github.com/WithPrecedent/logit-encode.
 
 ```bibtex
@@ -165,7 +165,7 @@ repository" button uses the same information, from
   author = {Yung, Corey Rayburn},
   title = {{logit-encode}: Encoding Categorical Features with Logit Models},
   year = {2026},
-  version = {0.1.0},
+  version = {0.1.1},
   license = {Apache-2.0},
   url = {https://github.com/WithPrecedent/logit-encode}
 }

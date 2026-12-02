@@ -10,7 +10,7 @@ from logit_encode import logit_encoder
 
 def test_version() -> None:
     """The package has a version."""
-    assert logit_encode.__version__ == '0.1.0'
+    assert logit_encode.__version__ == '0.1.1'
 
 
 def test_public_names() -> None:
