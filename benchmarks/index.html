@@ -1,0 +1,5292 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Encode categorical features with coefficients, marginal effects, or log odds from a logit model">
+      
+      
+      
+        <link rel="canonical" href="https://WithPrecedent.github.io/logit-encode/benchmarks/">
+      
+      
+        <link rel="prev" href="../recipes/">
+      
+      
+        <link rel="next" href="../reference/LogitEncoder/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Benchmarks - logit-encode</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/_markdown_exec_pyodide.css">
+    
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../css/material.css">
+    
+      <link rel="stylesheet" href="../css/mkdocstrings.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#benchmarks" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="logit-encode" class="md-header__button md-logo" aria-label="logit-encode" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            logit-encode
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Benchmarks
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m14.3 16-.7-2h-3.2l-.7 2H7.8L11 7h2l3.2 9zM20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12zm-9.15 3.96h2.3L12 9z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="purple"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="lime"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/WithPrecedent/logit-encode" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    WithPrecedent/logit-encode
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href=".." class="md-tabs__link">
+          
+  
+  
+    
+  
+  Home
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../tutorial/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  User Guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../reference/LogitEncoder/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../contributing/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Development
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+                
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" hidden>
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="logit-encode" class="md-nav__button md-logo" aria-label="logit-encode" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    logit-encode
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/WithPrecedent/logit-encode" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    WithPrecedent/logit-encode
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href=".." class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_1" id="__nav_1_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Home
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../license/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    License
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../advanced/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Advanced User Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../recipes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Recipes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmarks
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmarks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#findings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Findings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#method" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Method
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Results">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-to-read-the-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How to read the tables
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#datasets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Datasets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#datasets-where-every-encoder-ran" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Datasets where every encoder ran
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#datasets-where-some-encoders-were-skipped-or-failed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Datasets where some encoders were skipped or failed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#logitencoder-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LogitEncoder settings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#uncertainty-columns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Uncertainty columns
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#best-logitencoder-against-the-best-category_encoders-encoder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Best LogitEncoder against the best category_encoders encoder
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#auc-on-each-dataset" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AUC on each dataset
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#skipped-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Skipped runs
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/LogitEncoder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LogitEncoder
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Development
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../code_of_conduct/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code of Conduct
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coverage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coverage Report
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+                
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#findings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Findings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#method" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Method
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Results">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-to-read-the-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How to read the tables
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#datasets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Datasets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#datasets-where-every-encoder-ran" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Datasets where every encoder ran
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#datasets-where-some-encoders-were-skipped-or-failed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Datasets where some encoders were skipped or failed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#logitencoder-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LogitEncoder settings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#uncertainty-columns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Uncertainty columns
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#best-logitencoder-against-the-best-category_encoders-encoder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Best LogitEncoder against the best category_encoders encoder
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#auc-on-each-dataset" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AUC on each dataset
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#skipped-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Skipped runs
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+  
+
+
+
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+  
+
+
+
+  
+    <a href="https://github.com/WithPrecedent/logit-encode/edit/master/docs/benchmarks.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+    
+      
+    
+    <a href="https://github.com/WithPrecedent/logit-encode/raw/master/docs/benchmarks.md" title="View source of this page" class="md-content__button md-icon">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 18c.56 0 1 .44 1 1s-.44 1-1 1-1-.44-1-1 .44-1 1-1m0-3c-2.73 0-5.06 1.66-6 4 .94 2.34 3.27 4 6 4s5.06-1.66 6-4c-.94-2.34-3.27-4-6-4m0 6.5a2.5 2.5 0 0 1-2.5-2.5 2.5 2.5 0 0 1 2.5-2.5 2.5 2.5 0 0 1 2.5 2.5 2.5 2.5 0 0 1-2.5 2.5M9.27 20H6V4h7v5h5v4.07c.7.08 1.36.25 2 .49V8l-6-6H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h4.5a8.2 8.2 0 0 1-1.23-2"/></svg>
+    </a>
+  
+
+
+<h1 id="benchmarks">Benchmarks<a class="headerlink" href="#benchmarks" title="Permanent link">&para;</a></h1>
+<p>These benchmarks compare <code>LogitEncoder</code> with every encoder in
+<a href="https://contrib.scikit-learn.org/category_encoders/"><code>category_encoders</code></a>
+(and with scikit-learn's <code>TargetEncoder</code>) on public binary classification
+datasets from <a href="https://www.openml.org">OpenML</a>. They test every combination
+of <code>LogitEncoder</code>'s three encodings (log odds, coefficients, and marginal
+effects), two models (univariate and joint), and two backends (sklearn and
+statsmodels), plus its uncertainty columns.</p>
+<h2 id="findings">Findings<a class="headerlink" href="#findings" title="Permanent link">&para;</a></h2>
+<!-- findings start -->
+<ul>
+<li><strong>With thousands of categories per column, <code>LogitEncoder</code> has the
+  highest AUC.</strong> On the four datasets where some encoders had to be skipped
+  (Amazon, kick, KDD upselling) or failed (speed dating), <code>LogitEncoder</code>'s
+  joint log odds with uncertainty columns have a mean AUC of 0.817 and its
+  joint coefficients 0.816, against 0.813 for scikit-learn's
+  <code>TargetEncoder</code> and 0.811 for the best <code>category_encoders</code> encoder
+  (CatBoost). The next best <code>category_encoders</code> encoder, Gray, has 0.799.</li>
+<li><strong>With few categories per column, it is about as good as the best, and
+  more consistent.</strong> On the nine datasets where every encoder ran, the
+  joint <code>LogitEncoder</code> settings have the highest mean AUC (0.866), ahead of
+  Polynomial, OneHot, and WOE (0.863). The differences are small. WOE,
+  GLMM, and the target encoders do slightly better with tree models (WOE
+  has 0.872 with gradient boosting and 0.873 with random forests, against
+  0.867 to 0.871 for the joint <code>LogitEncoder</code>) but worse with logistic
+  regression (0.836 to 0.843, against 0.858 to 0.859).</li>
+<li><strong>Head to head, it splits the datasets.</strong> The best of the 14
+  <code>LogitEncoder</code> settings beats the best of the 23 <code>category_encoders</code>
+  encoders on 15 of the 39 dataset and classifier pairs, ties on 6, and
+  loses on 18, with a median difference of 0.000 AUC. Its wins are on the
+  larger datasets. Its largest losses (0.008 to 0.018 AUC) are on the three
+  smallest datasets (colic, dresses sales, and credit-g, with 368 to 1,000
+  rows), where each cross-fitting fold's model is fit on only a few
+  hundred rows.</li>
+<li><strong>Cross-fitting is what separates the supervised encoders.</strong>
+  <code>category_encoders</code>' target, m-estimate, James-Stein, count-target, and
+  weight of evidence encoders encode their training rows with values fit on
+  those same rows. They do well with few categories, but with thousands
+  their mean AUC falls to 0.746 to 0.794. The two encoders that cross-fit
+  (<code>LogitEncoder</code> and scikit-learn's <code>TargetEncoder</code>) hold up.</li>
+<li><strong>The encoding matters little; the model matters more.</strong> With the
+  sklearn backend on all 13 datasets, the log odds and coefficients have a
+  mean AUC of 0.848 and the marginal effects 0.847. Joint models have
+  0.850 and univariate models 0.846, a difference that comes entirely from
+  logistic regression (0.844 against 0.832), which benefits from each
+  column being adjusted for the others. So <code>model = 'joint'</code> is the
+  default.</li>
+<li><strong>Uncertainty columns help only with many categories.</strong> Adding the
+  standard error and count columns (<code>return_uncertainty = True</code>) raised
+  the joint log odds' mean AUC from 0.815 to 0.817 on the four
+  high-cardinality datasets, but across all 13 datasets it lowered the
+  mean AUC by 0.002 to 0.004 for five of the six setting and classifier
+  pairs, since most categories have plenty of rows. The one large gain
+  (0.142 AUC) is the univariate model with logistic regression on
+  tic-tac-toe, where the counts carry information that the univariate log
+  odds miss.</li>
+<li><strong>The backends agree.</strong> Where both ran the same setting, sklearn and
+  statsmodels have the same mean AUC (0.857), and their AUCs differ by
+  0.0005 on average (0.008 at most).</li>
+<li><strong>It is slower than most encoders.</strong> The median time to fit and encode a
+  fold is 0.4 to 1.2 seconds on the nine smaller-cardinality datasets
+  (against 0.1 to 0.4 for most <code>category_encoders</code> encoders) and 3.6 to 8
+  seconds on the four high-cardinality ones (against 0.7 to 2). Joint
+  marginal effects are the slowest setting there (25 seconds per fold),
+  since they average over every row for every category.</li>
+</ul>
+<!-- findings end -->
+
+<h2 id="method">Method<a class="headerlink" href="#method" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Datasets.</strong> Thirteen binary classification datasets with categorical
+  columns, from 3 categories per column (tic-tac-toe) to more than 8,000
+  (KDD Cup 2009 upselling). Datasets with more than 20,000 rows are
+  subsampled to 20,000, stratified by the outcome. The rarer class is the
+  positive class.</li>
+<li><strong>Folds.</strong> Five stratified folds, shared by every encoder. Each encoder is
+  fit on four folds with <code>fit_transform</code> (so supervised encoders encode
+  their training rows as they are designed to: <code>LogitEncoder</code> and
+  scikit-learn's <code>TargetEncoder</code> cross-fit them, <code>LeaveOneOutEncoder</code> leaves
+  each row out, and <code>CatBoostEncoder</code> encodes them in order) and encodes the
+  fifth with <code>transform</code>.</li>
+<li><strong>Classifiers.</strong> Each encoding is scored with three classifiers:
+  <code>LogisticRegression</code> (after median imputation and standardization),
+  <code>HistGradientBoostingClassifier</code>, and <code>RandomForestClassifier</code> with 100
+  trees. Numeric columns pass through unchanged.</li>
+<li><strong>Settings.</strong> Every encoder uses its default settings, with the
+  categorical columns named in <code>cols</code>. <code>LogitEncoder</code> uses <code>C = 1.0</code>,
+  <code>cv = 5</code>, and the most frequent category as the reference, with each
+  setting's encoding, model, and backend in its name
+  (<code>Logit.&lt;encoding&gt;.&lt;model&gt;.&lt;backend&gt;</code>). Two more settings
+  (<code>...uncertainty</code>) add the standard error and count columns of
+  <code>return_uncertainty = True</code> to the sklearn log odds settings.</li>
+<li><strong>Score.</strong> The area under the ROC curve (AUC) on the held-out fold,
+  averaged over the folds. Log loss is also saved in the results files.</li>
+<li><strong>Skipped runs.</strong> Encoders that make one column per category are skipped
+  when they would make more than 1,000 columns, and models with a dense
+  design matrix (<code>LogitEncoder</code>'s statsmodels backend and <code>GLMMEncoder</code>)
+  are skipped when they would have more than 1,000 dummies.</li>
+</ul>
+<p>The code is in the repository's <code>benchmarks</code> folder, and the scores of every
+fold are in <code>benchmarks/results</code>. To rerun the benchmarks (which download
+about 50 MB from OpenML) and rebuild these tables:</p>
+<div class="highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>run<span class="w"> </span>--group<span class="w"> </span>benchmarks<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>benchmarks.run
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>uv<span class="w"> </span>run<span class="w"> </span>--group<span class="w"> </span>benchmarks<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>benchmarks.report
+</span></code></pre></div>
+<h2 id="results">Results<a class="headerlink" href="#results" title="Permanent link">&para;</a></h2>
+<!-- benchmark results start -->
+
+<h3 id="how-to-read-the-tables">How to read the tables<a class="headerlink" href="#how-to-read-the-tables" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Mean AUC</strong> is the AUC on the held-out folds, averaged over the table's datasets and the three classifiers. The next three columns average it over the datasets for one classifier each. Every encoder in a summary table ran on the same datasets, so its numbers can be compared directly.</li>
+<li><strong>Seconds</strong> is the median time to fit the encoder and encode one fold.</li>
+<li>Names starting with "Logit" are <code>LogitEncoder</code> settings (with the sklearn backend unless "statsmodels" is named), "sklearn Target" is scikit-learn's <code>TargetEncoder</code>, and the other names are <code>category_encoders</code> encoders.</li>
+</ul>
+<h3 id="datasets">Datasets<a class="headerlink" href="#datasets" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Dataset</th>
+<th style="text-align: left;">Description</th>
+<th style="text-align: right;">Rows used</th>
+<th style="text-align: right;">Rows</th>
+<th style="text-align: right;">Categorical columns</th>
+<th style="text-align: right;">Most categories</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><a href="https://www.openml.org/d/50">tic-tac-toe</a></td>
+<td style="text-align: left;">Endgame boards; 9 three-level columns</td>
+<td style="text-align: right;">958</td>
+<td style="text-align: right;">958</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://www.openml.org/d/29">credit-approval</a></td>
+<td style="text-align: left;">Credit card applications</td>
+<td style="text-align: right;">690</td>
+<td style="text-align: right;">690</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">15</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://www.openml.org/d/31">credit-g</a></td>
+<td style="text-align: left;">German credit risk</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">10</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://www.openml.org/d/23381">dresses-sales</a></td>
+<td style="text-align: left;">Dress attributes and sales</td>
+<td style="text-align: right;">500</td>
+<td style="text-align: right;">500</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">25</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://www.openml.org/d/25">colic</a></td>
+<td style="text-align: left;">Horse colic surgery</td>
+<td style="text-align: right;">368</td>
+<td style="text-align: right;">368</td>
+<td style="text-align: right;">19</td>
+<td style="text-align: right;">63</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://www.openml.org/d/40701">churn</a></td>
+<td style="text-align: left;">Telecom churn, with state as a category</td>
+<td style="text-align: right;">5,000</td>
+<td style="text-align: right;">5,000</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">51</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://www.openml.org/d/42178">telco-churn</a></td>
+<td style="text-align: left;">IBM telco customer churn</td>
+<td style="text-align: right;">7,043</td>
+<td style="text-align: right;">7,043</td>
+<td style="text-align: right;">15</td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://www.openml.org/d/40536">speed-dating</a></td>
+<td style="text-align: left;">Speed dating matches; 61 categorical columns</td>
+<td style="text-align: right;">8,378</td>
+<td style="text-align: right;">8,378</td>
+<td style="text-align: right;">61</td>
+<td style="text-align: right;">260</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://www.openml.org/d/1590">adult</a></td>
+<td style="text-align: left;">Census income above $50,000</td>
+<td style="text-align: right;">20,000</td>
+<td style="text-align: right;">48,842</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">42</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://www.openml.org/d/1461">bank-marketing</a></td>
+<td style="text-align: left;">Term deposit subscriptions</td>
+<td style="text-align: right;">20,000</td>
+<td style="text-align: right;">45,211</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">12</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://www.openml.org/d/4135">amazon</a></td>
+<td style="text-align: left;">Amazon employee access; thousands of IDs per column</td>
+<td style="text-align: right;">20,000</td>
+<td style="text-align: right;">32,769</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">5,801</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://www.openml.org/d/41162">kick</a></td>
+<td style="text-align: left;">Bad used-car purchases; up to 1,063 models</td>
+<td style="text-align: right;">20,000</td>
+<td style="text-align: right;">72,983</td>
+<td style="text-align: right;">18</td>
+<td style="text-align: right;">837</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="https://www.openml.org/d/1114">kdd-upselling</a></td>
+<td style="text-align: left;">KDD Cup 2009 upselling; 38 columns, up to 15,415 categories</td>
+<td style="text-align: right;">20,000</td>
+<td style="text-align: right;">50,000</td>
+<td style="text-align: right;">38</td>
+<td style="text-align: right;">8,348</td>
+</tr>
+</tbody>
+</table>
+<h3 id="datasets-where-every-encoder-ran">Datasets where every encoder ran<a class="headerlink" href="#datasets-where-every-encoder-ran" title="Permanent link">&para;</a></h3>
+<p>9 datasets (tic-tac-toe, credit-approval, credit-g, dresses-sales, colic, churn, telco-churn, adult, bank-marketing), with all three classifiers.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Encoder</th>
+<th style="text-align: right;">Mean AUC</th>
+<th style="text-align: right;">Logistic regression</th>
+<th style="text-align: right;">Gradient boosting</th>
+<th style="text-align: right;">Random forest</th>
+<th style="text-align: right;">Seconds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Logit coefficients, joint</td>
+<td style="text-align: right;">0.866</td>
+<td style="text-align: right;">0.859</td>
+<td style="text-align: right;">0.869</td>
+<td style="text-align: right;">0.870</td>
+<td style="text-align: right;">0.4</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit coefficients, joint (statsmodels)</td>
+<td style="text-align: right;">0.866</td>
+<td style="text-align: right;">0.859</td>
+<td style="text-align: right;">0.868</td>
+<td style="text-align: right;">0.871</td>
+<td style="text-align: right;">1.0</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, joint</td>
+<td style="text-align: right;">0.866</td>
+<td style="text-align: right;">0.858</td>
+<td style="text-align: right;">0.870</td>
+<td style="text-align: right;">0.869</td>
+<td style="text-align: right;">0.4</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, joint (statsmodels)</td>
+<td style="text-align: right;">0.865</td>
+<td style="text-align: right;">0.858</td>
+<td style="text-align: right;">0.869</td>
+<td style="text-align: right;">0.868</td>
+<td style="text-align: right;">1.1</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit marginal effects, joint</td>
+<td style="text-align: right;">0.865</td>
+<td style="text-align: right;">0.858</td>
+<td style="text-align: right;">0.867</td>
+<td style="text-align: right;">0.869</td>
+<td style="text-align: right;">0.5</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit marginal effects, joint (statsmodels)</td>
+<td style="text-align: right;">0.865</td>
+<td style="text-align: right;">0.858</td>
+<td style="text-align: right;">0.866</td>
+<td style="text-align: right;">0.869</td>
+<td style="text-align: right;">1.2</td>
+</tr>
+<tr>
+<td style="text-align: left;">Polynomial</td>
+<td style="text-align: right;">0.863</td>
+<td style="text-align: right;">0.854</td>
+<td style="text-align: right;">0.870</td>
+<td style="text-align: right;">0.864</td>
+<td style="text-align: right;">0.3</td>
+</tr>
+<tr>
+<td style="text-align: left;">OneHot</td>
+<td style="text-align: right;">0.863</td>
+<td style="text-align: right;">0.852</td>
+<td style="text-align: right;">0.868</td>
+<td style="text-align: right;">0.869</td>
+<td style="text-align: right;">0.3</td>
+</tr>
+<tr>
+<td style="text-align: left;">WOE</td>
+<td style="text-align: right;">0.863</td>
+<td style="text-align: right;">0.842</td>
+<td style="text-align: right;">0.872</td>
+<td style="text-align: right;">0.873</td>
+<td style="text-align: right;">0.2</td>
+</tr>
+<tr>
+<td style="text-align: left;">Sum</td>
+<td style="text-align: right;">0.862</td>
+<td style="text-align: right;">0.854</td>
+<td style="text-align: right;">0.868</td>
+<td style="text-align: right;">0.866</td>
+<td style="text-align: right;">0.3</td>
+</tr>
+<tr>
+<td style="text-align: left;">GLMM</td>
+<td style="text-align: right;">0.862</td>
+<td style="text-align: right;">0.843</td>
+<td style="text-align: right;">0.870</td>
+<td style="text-align: right;">0.873</td>
+<td style="text-align: right;">3.3</td>
+</tr>
+<tr>
+<td style="text-align: left;">MultiHot</td>
+<td style="text-align: right;">0.862</td>
+<td style="text-align: right;">0.852</td>
+<td style="text-align: right;">0.868</td>
+<td style="text-align: right;">0.866</td>
+<td style="text-align: right;">0.2</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, univariate + uncertainty</td>
+<td style="text-align: right;">0.862</td>
+<td style="text-align: right;">0.855</td>
+<td style="text-align: right;">0.865</td>
+<td style="text-align: right;">0.865</td>
+<td style="text-align: right;">1.0</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, univariate</td>
+<td style="text-align: right;">0.861</td>
+<td style="text-align: right;">0.842</td>
+<td style="text-align: right;">0.870</td>
+<td style="text-align: right;">0.872</td>
+<td style="text-align: right;">1.0</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, joint + uncertainty</td>
+<td style="text-align: right;">0.861</td>
+<td style="text-align: right;">0.854</td>
+<td style="text-align: right;">0.867</td>
+<td style="text-align: right;">0.862</td>
+<td style="text-align: right;">0.4</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, univariate (statsmodels)</td>
+<td style="text-align: right;">0.861</td>
+<td style="text-align: right;">0.842</td>
+<td style="text-align: right;">0.869</td>
+<td style="text-align: right;">0.872</td>
+<td style="text-align: right;">1.1</td>
+</tr>
+<tr>
+<td style="text-align: left;">MEstimate</td>
+<td style="text-align: right;">0.861</td>
+<td style="text-align: right;">0.839</td>
+<td style="text-align: right;">0.870</td>
+<td style="text-align: right;">0.872</td>
+<td style="text-align: right;">0.2</td>
+</tr>
+<tr>
+<td style="text-align: left;">sklearn Target</td>
+<td style="text-align: right;">0.861</td>
+<td style="text-align: right;">0.839</td>
+<td style="text-align: right;">0.869</td>
+<td style="text-align: right;">0.873</td>
+<td style="text-align: right;">0.1</td>
+</tr>
+<tr>
+<td style="text-align: left;">RankHot</td>
+<td style="text-align: right;">0.860</td>
+<td style="text-align: right;">0.857</td>
+<td style="text-align: right;">0.867</td>
+<td style="text-align: right;">0.857</td>
+<td style="text-align: right;">1.4</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit marginal effects, univariate</td>
+<td style="text-align: right;">0.860</td>
+<td style="text-align: right;">0.842</td>
+<td style="text-align: right;">0.868</td>
+<td style="text-align: right;">0.870</td>
+<td style="text-align: right;">1.1</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit marginal effects, univariate (statsmodels)</td>
+<td style="text-align: right;">0.860</td>
+<td style="text-align: right;">0.842</td>
+<td style="text-align: right;">0.868</td>
+<td style="text-align: right;">0.870</td>
+<td style="text-align: right;">1.1</td>
+</tr>
+<tr>
+<td style="text-align: left;">Target</td>
+<td style="text-align: right;">0.860</td>
+<td style="text-align: right;">0.841</td>
+<td style="text-align: right;">0.869</td>
+<td style="text-align: right;">0.870</td>
+<td style="text-align: right;">0.3</td>
+</tr>
+<tr>
+<td style="text-align: left;">CountTarget</td>
+<td style="text-align: right;">0.860</td>
+<td style="text-align: right;">0.841</td>
+<td style="text-align: right;">0.869</td>
+<td style="text-align: right;">0.870</td>
+<td style="text-align: right;">0.4</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit coefficients, univariate (statsmodels)</td>
+<td style="text-align: right;">0.859</td>
+<td style="text-align: right;">0.842</td>
+<td style="text-align: right;">0.867</td>
+<td style="text-align: right;">0.870</td>
+<td style="text-align: right;">1.0</td>
+</tr>
+<tr>
+<td style="text-align: left;">BackwardDifference</td>
+<td style="text-align: right;">0.859</td>
+<td style="text-align: right;">0.856</td>
+<td style="text-align: right;">0.866</td>
+<td style="text-align: right;">0.857</td>
+<td style="text-align: right;">0.3</td>
+</tr>
+<tr>
+<td style="text-align: left;">Helmert</td>
+<td style="text-align: right;">0.859</td>
+<td style="text-align: right;">0.852</td>
+<td style="text-align: right;">0.866</td>
+<td style="text-align: right;">0.860</td>
+<td style="text-align: right;">0.3</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit coefficients, univariate</td>
+<td style="text-align: right;">0.859</td>
+<td style="text-align: right;">0.842</td>
+<td style="text-align: right;">0.866</td>
+<td style="text-align: right;">0.870</td>
+<td style="text-align: right;">1.1</td>
+</tr>
+<tr>
+<td style="text-align: left;">Gray</td>
+<td style="text-align: right;">0.859</td>
+<td style="text-align: right;">0.851</td>
+<td style="text-align: right;">0.867</td>
+<td style="text-align: right;">0.860</td>
+<td style="text-align: right;">0.3</td>
+</tr>
+<tr>
+<td style="text-align: left;">JamesStein</td>
+<td style="text-align: right;">0.859</td>
+<td style="text-align: right;">0.836</td>
+<td style="text-align: right;">0.869</td>
+<td style="text-align: right;">0.872</td>
+<td style="text-align: right;">0.4</td>
+</tr>
+<tr>
+<td style="text-align: left;">BaseN</td>
+<td style="text-align: right;">0.855</td>
+<td style="text-align: right;">0.847</td>
+<td style="text-align: right;">0.862</td>
+<td style="text-align: right;">0.857</td>
+<td style="text-align: right;">0.2</td>
+</tr>
+<tr>
+<td style="text-align: left;">Binary</td>
+<td style="text-align: right;">0.855</td>
+<td style="text-align: right;">0.847</td>
+<td style="text-align: right;">0.862</td>
+<td style="text-align: right;">0.857</td>
+<td style="text-align: right;">0.3</td>
+</tr>
+<tr>
+<td style="text-align: left;">Ordinal</td>
+<td style="text-align: right;">0.844</td>
+<td style="text-align: right;">0.804</td>
+<td style="text-align: right;">0.866</td>
+<td style="text-align: right;">0.862</td>
+<td style="text-align: right;">0.2</td>
+</tr>
+<tr>
+<td style="text-align: left;">Count</td>
+<td style="text-align: right;">0.837</td>
+<td style="text-align: right;">0.782</td>
+<td style="text-align: right;">0.868</td>
+<td style="text-align: right;">0.862</td>
+<td style="text-align: right;">0.2</td>
+</tr>
+<tr>
+<td style="text-align: left;">CatBoost</td>
+<td style="text-align: right;">0.821</td>
+<td style="text-align: right;">0.831</td>
+<td style="text-align: right;">0.828</td>
+<td style="text-align: right;">0.804</td>
+<td style="text-align: right;">0.3</td>
+</tr>
+<tr>
+<td style="text-align: left;">Hashing</td>
+<td style="text-align: right;">0.819</td>
+<td style="text-align: right;">0.803</td>
+<td style="text-align: right;">0.831</td>
+<td style="text-align: right;">0.822</td>
+<td style="text-align: right;">0.1</td>
+</tr>
+<tr>
+<td style="text-align: left;">Summary</td>
+<td style="text-align: right;">0.816</td>
+<td style="text-align: right;">0.809</td>
+<td style="text-align: right;">0.824</td>
+<td style="text-align: right;">0.816</td>
+<td style="text-align: right;">0.7</td>
+</tr>
+<tr>
+<td style="text-align: left;">Quantile</td>
+<td style="text-align: right;">0.788</td>
+<td style="text-align: right;">0.783</td>
+<td style="text-align: right;">0.794</td>
+<td style="text-align: right;">0.788</td>
+<td style="text-align: right;">0.3</td>
+</tr>
+<tr>
+<td style="text-align: left;">LeaveOneOut</td>
+<td style="text-align: right;">0.665</td>
+<td style="text-align: right;">0.825</td>
+<td style="text-align: right;">0.528</td>
+<td style="text-align: right;">0.643</td>
+<td style="text-align: right;">0.3</td>
+</tr>
+</tbody>
+</table>
+<h3 id="datasets-where-some-encoders-were-skipped-or-failed">Datasets where some encoders were skipped or failed<a class="headerlink" href="#datasets-where-some-encoders-were-skipped-or-failed" title="Permanent link">&para;</a></h3>
+<p>4 datasets (speed-dating, amazon, kick, kdd-upselling), with all three classifiers. Encoders that did not run on all of them are left out: BackwardDifference, GLMM, Helmert, MultiHot, OneHot, Polynomial, RankHot, Sum, and the statsmodels LogitEncoder settings.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Encoder</th>
+<th style="text-align: right;">Mean AUC</th>
+<th style="text-align: right;">Logistic regression</th>
+<th style="text-align: right;">Gradient boosting</th>
+<th style="text-align: right;">Random forest</th>
+<th style="text-align: right;">Seconds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Logit log odds, joint + uncertainty</td>
+<td style="text-align: right;">0.817</td>
+<td style="text-align: right;">0.812</td>
+<td style="text-align: right;">0.827</td>
+<td style="text-align: right;">0.811</td>
+<td style="text-align: right;">5.0</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, univariate + uncertainty</td>
+<td style="text-align: right;">0.816</td>
+<td style="text-align: right;">0.810</td>
+<td style="text-align: right;">0.829</td>
+<td style="text-align: right;">0.810</td>
+<td style="text-align: right;">7.7</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit coefficients, joint</td>
+<td style="text-align: right;">0.816</td>
+<td style="text-align: right;">0.812</td>
+<td style="text-align: right;">0.829</td>
+<td style="text-align: right;">0.806</td>
+<td style="text-align: right;">4.0</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, joint</td>
+<td style="text-align: right;">0.815</td>
+<td style="text-align: right;">0.812</td>
+<td style="text-align: right;">0.827</td>
+<td style="text-align: right;">0.804</td>
+<td style="text-align: right;">3.6</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit marginal effects, joint</td>
+<td style="text-align: right;">0.814</td>
+<td style="text-align: right;">0.810</td>
+<td style="text-align: right;">0.828</td>
+<td style="text-align: right;">0.805</td>
+<td style="text-align: right;">24.6</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, univariate</td>
+<td style="text-align: right;">0.814</td>
+<td style="text-align: right;">0.809</td>
+<td style="text-align: right;">0.828</td>
+<td style="text-align: right;">0.805</td>
+<td style="text-align: right;">4.2</td>
+</tr>
+<tr>
+<td style="text-align: left;">sklearn Target</td>
+<td style="text-align: right;">0.813</td>
+<td style="text-align: right;">0.804</td>
+<td style="text-align: right;">0.828</td>
+<td style="text-align: right;">0.806</td>
+<td style="text-align: right;">0.7</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit coefficients, univariate</td>
+<td style="text-align: right;">0.813</td>
+<td style="text-align: right;">0.809</td>
+<td style="text-align: right;">0.826</td>
+<td style="text-align: right;">0.803</td>
+<td style="text-align: right;">4.4</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit marginal effects, univariate</td>
+<td style="text-align: right;">0.812</td>
+<td style="text-align: right;">0.807</td>
+<td style="text-align: right;">0.828</td>
+<td style="text-align: right;">0.801</td>
+<td style="text-align: right;">4.7</td>
+</tr>
+<tr>
+<td style="text-align: left;">CatBoost</td>
+<td style="text-align: right;">0.811</td>
+<td style="text-align: right;">0.806</td>
+<td style="text-align: right;">0.825</td>
+<td style="text-align: right;">0.801</td>
+<td style="text-align: right;">1.5</td>
+</tr>
+<tr>
+<td style="text-align: left;">Gray</td>
+<td style="text-align: right;">0.799</td>
+<td style="text-align: right;">0.764</td>
+<td style="text-align: right;">0.822</td>
+<td style="text-align: right;">0.811</td>
+<td style="text-align: right;">1.6</td>
+</tr>
+<tr>
+<td style="text-align: left;">Binary</td>
+<td style="text-align: right;">0.794</td>
+<td style="text-align: right;">0.760</td>
+<td style="text-align: right;">0.817</td>
+<td style="text-align: right;">0.806</td>
+<td style="text-align: right;">1.6</td>
+</tr>
+<tr>
+<td style="text-align: left;">BaseN</td>
+<td style="text-align: right;">0.794</td>
+<td style="text-align: right;">0.760</td>
+<td style="text-align: right;">0.817</td>
+<td style="text-align: right;">0.806</td>
+<td style="text-align: right;">1.7</td>
+</tr>
+<tr>
+<td style="text-align: left;">WOE</td>
+<td style="text-align: right;">0.794</td>
+<td style="text-align: right;">0.777</td>
+<td style="text-align: right;">0.811</td>
+<td style="text-align: right;">0.792</td>
+<td style="text-align: right;">1.3</td>
+</tr>
+<tr>
+<td style="text-align: left;">Count</td>
+<td style="text-align: right;">0.791</td>
+<td style="text-align: right;">0.747</td>
+<td style="text-align: right;">0.822</td>
+<td style="text-align: right;">0.804</td>
+<td style="text-align: right;">2.0</td>
+</tr>
+<tr>
+<td style="text-align: left;">Ordinal</td>
+<td style="text-align: right;">0.783</td>
+<td style="text-align: right;">0.730</td>
+<td style="text-align: right;">0.815</td>
+<td style="text-align: right;">0.803</td>
+<td style="text-align: right;">0.9</td>
+</tr>
+<tr>
+<td style="text-align: left;">Target</td>
+<td style="text-align: right;">0.769</td>
+<td style="text-align: right;">0.764</td>
+<td style="text-align: right;">0.767</td>
+<td style="text-align: right;">0.776</td>
+<td style="text-align: right;">1.8</td>
+</tr>
+<tr>
+<td style="text-align: left;">CountTarget</td>
+<td style="text-align: right;">0.769</td>
+<td style="text-align: right;">0.764</td>
+<td style="text-align: right;">0.767</td>
+<td style="text-align: right;">0.776</td>
+<td style="text-align: right;">2.2</td>
+</tr>
+<tr>
+<td style="text-align: left;">MEstimate</td>
+<td style="text-align: right;">0.757</td>
+<td style="text-align: right;">0.750</td>
+<td style="text-align: right;">0.752</td>
+<td style="text-align: right;">0.769</td>
+<td style="text-align: right;">1.7</td>
+</tr>
+<tr>
+<td style="text-align: left;">Summary</td>
+<td style="text-align: right;">0.755</td>
+<td style="text-align: right;">0.741</td>
+<td style="text-align: right;">0.776</td>
+<td style="text-align: right;">0.747</td>
+<td style="text-align: right;">5.2</td>
+</tr>
+<tr>
+<td style="text-align: left;">JamesStein</td>
+<td style="text-align: right;">0.746</td>
+<td style="text-align: right;">0.748</td>
+<td style="text-align: right;">0.725</td>
+<td style="text-align: right;">0.766</td>
+<td style="text-align: right;">1.9</td>
+</tr>
+<tr>
+<td style="text-align: left;">Quantile</td>
+<td style="text-align: right;">0.736</td>
+<td style="text-align: right;">0.714</td>
+<td style="text-align: right;">0.759</td>
+<td style="text-align: right;">0.735</td>
+<td style="text-align: right;">2.2</td>
+</tr>
+<tr>
+<td style="text-align: left;">Hashing</td>
+<td style="text-align: right;">0.731</td>
+<td style="text-align: right;">0.695</td>
+<td style="text-align: right;">0.761</td>
+<td style="text-align: right;">0.737</td>
+<td style="text-align: right;">3.1</td>
+</tr>
+<tr>
+<td style="text-align: left;">LeaveOneOut</td>
+<td style="text-align: right;">0.621</td>
+<td style="text-align: right;">0.792</td>
+<td style="text-align: right;">0.506</td>
+<td style="text-align: right;">0.565</td>
+<td style="text-align: right;">1.9</td>
+</tr>
+</tbody>
+</table>
+<h3 id="logitencoder-settings">LogitEncoder settings<a class="headerlink" href="#logitencoder-settings" title="Permanent link">&para;</a></h3>
+<p>The mean AUC of the <code>LogitEncoder</code> settings with each encoding, model, and backend. Encodings and models are compared with the sklearn backend on all of the datasets; backends are compared only where both ran the same setting on the same dataset.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Encoding</th>
+<th style="text-align: right;">Mean AUC</th>
+<th style="text-align: right;">Logistic regression</th>
+<th style="text-align: right;">Gradient boosting</th>
+<th style="text-align: right;">Random forest</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">log odds</td>
+<td style="text-align: right;">0.848</td>
+<td style="text-align: right;">0.838</td>
+<td style="text-align: right;">0.857</td>
+<td style="text-align: right;">0.850</td>
+</tr>
+<tr>
+<td style="text-align: left;">coefficients</td>
+<td style="text-align: right;">0.848</td>
+<td style="text-align: right;">0.838</td>
+<td style="text-align: right;">0.855</td>
+<td style="text-align: right;">0.850</td>
+</tr>
+<tr>
+<td style="text-align: left;">marginal effects</td>
+<td style="text-align: right;">0.847</td>
+<td style="text-align: right;">0.837</td>
+<td style="text-align: right;">0.855</td>
+<td style="text-align: right;">0.849</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Model</th>
+<th style="text-align: right;">Mean AUC</th>
+<th style="text-align: right;">Logistic regression</th>
+<th style="text-align: right;">Gradient boosting</th>
+<th style="text-align: right;">Random forest</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">joint</td>
+<td style="text-align: right;">0.850</td>
+<td style="text-align: right;">0.844</td>
+<td style="text-align: right;">0.856</td>
+<td style="text-align: right;">0.850</td>
+</tr>
+<tr>
+<td style="text-align: left;">univariate</td>
+<td style="text-align: right;">0.846</td>
+<td style="text-align: right;">0.832</td>
+<td style="text-align: right;">0.856</td>
+<td style="text-align: right;">0.850</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Backend</th>
+<th style="text-align: right;">Mean AUC</th>
+<th style="text-align: right;">Logistic regression</th>
+<th style="text-align: right;">Gradient boosting</th>
+<th style="text-align: right;">Random forest</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">sklearn</td>
+<td style="text-align: right;">0.857</td>
+<td style="text-align: right;">0.846</td>
+<td style="text-align: right;">0.863</td>
+<td style="text-align: right;">0.863</td>
+</tr>
+<tr>
+<td style="text-align: left;">statsmodels</td>
+<td style="text-align: right;">0.857</td>
+<td style="text-align: right;">0.846</td>
+<td style="text-align: right;">0.862</td>
+<td style="text-align: right;">0.863</td>
+</tr>
+</tbody>
+</table>
+<h3 id="uncertainty-columns">Uncertainty columns<a class="headerlink" href="#uncertainty-columns" title="Permanent link">&para;</a></h3>
+<p>The change in AUC from <code>return_uncertainty = True</code> (which adds each value's standard error and each category's count), on each dataset.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Setting</th>
+<th style="text-align: left;">Classifier</th>
+<th style="text-align: right;">Higher AUC</th>
+<th style="text-align: right;">Mean change</th>
+<th style="text-align: right;">Largest gain</th>
+<th style="text-align: right;">Largest loss</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Logit log odds, joint</td>
+<td style="text-align: left;">Logistic regression</td>
+<td style="text-align: right;">3 of 13</td>
+<td style="text-align: right;">-0.003</td>
+<td style="text-align: right;">+0.001</td>
+<td style="text-align: right;">-0.017</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, joint</td>
+<td style="text-align: left;">Gradient boosting</td>
+<td style="text-align: right;">4 of 13</td>
+<td style="text-align: right;">-0.002</td>
+<td style="text-align: right;">+0.024</td>
+<td style="text-align: right;">-0.039</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, joint</td>
+<td style="text-align: left;">Random forest</td>
+<td style="text-align: right;">5 of 13</td>
+<td style="text-align: right;">-0.002</td>
+<td style="text-align: right;">+0.017</td>
+<td style="text-align: right;">-0.032</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, univariate</td>
+<td style="text-align: left;">Logistic regression</td>
+<td style="text-align: right;">6 of 13</td>
+<td style="text-align: right;">+0.009</td>
+<td style="text-align: right;">+0.142</td>
+<td style="text-align: right;">-0.014</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, univariate</td>
+<td style="text-align: left;">Gradient boosting</td>
+<td style="text-align: right;">3 of 13</td>
+<td style="text-align: right;">-0.003</td>
+<td style="text-align: right;">+0.005</td>
+<td style="text-align: right;">-0.022</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, univariate</td>
+<td style="text-align: left;">Random forest</td>
+<td style="text-align: right;">5 of 13</td>
+<td style="text-align: right;">-0.004</td>
+<td style="text-align: right;">+0.012</td>
+<td style="text-align: right;">-0.031</td>
+</tr>
+</tbody>
+</table>
+<h3 id="best-logitencoder-against-the-best-category_encoders-encoder">Best LogitEncoder against the best category_encoders encoder<a class="headerlink" href="#best-logitencoder-against-the-best-category_encoders-encoder" title="Permanent link">&para;</a></h3>
+<p>The best <code>LogitEncoder</code> setting beats the best <code>category_encoders</code> encoder in 15 of 39 dataset and classifier pairs (and ties in 6), with a median difference of 0.000 AUC. Picking the best of 14 settings after the fact flatters <code>LogitEncoder</code>, just as picking the best of 23 encoders flatters <code>category_encoders</code>.</p>
+<details class="info">
+<summary>Each dataset and classifier</summary>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Dataset</th>
+<th style="text-align: left;">Classifier</th>
+<th style="text-align: left;">Best LogitEncoder</th>
+<th style="text-align: right;">AUC</th>
+<th style="text-align: left;">Best category_encoders</th>
+<th style="text-align: right;">AUC</th>
+<th style="text-align: right;">Difference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">tic-tac-toe</td>
+<td style="text-align: left;">Gradient boosting</td>
+<td style="text-align: left;">Logit log odds, joint</td>
+<td style="text-align: right;">0.999</td>
+<td style="text-align: left;">Count</td>
+<td style="text-align: right;">1.000</td>
+<td style="text-align: right;">-0.001</td>
+</tr>
+<tr>
+<td style="text-align: left;">tic-tac-toe</td>
+<td style="text-align: left;">Logistic regression</td>
+<td style="text-align: left;">Logit log odds, joint</td>
+<td style="text-align: right;">0.998</td>
+<td style="text-align: left;">Hashing</td>
+<td style="text-align: right;">0.998</td>
+<td style="text-align: right;">0.000</td>
+</tr>
+<tr>
+<td style="text-align: left;">tic-tac-toe</td>
+<td style="text-align: left;">Random forest</td>
+<td style="text-align: left;">Logit log odds, joint</td>
+<td style="text-align: right;">0.998</td>
+<td style="text-align: left;">MultiHot</td>
+<td style="text-align: right;">0.999</td>
+<td style="text-align: right;">-0.001</td>
+</tr>
+<tr>
+<td style="text-align: left;">credit-approval</td>
+<td style="text-align: left;">Gradient boosting</td>
+<td style="text-align: left;">Logit log odds, joint + uncertainty</td>
+<td style="text-align: right;">0.936</td>
+<td style="text-align: left;">Polynomial</td>
+<td style="text-align: right;">0.930</td>
+<td style="text-align: right;">+0.006</td>
+</tr>
+<tr>
+<td style="text-align: left;">credit-approval</td>
+<td style="text-align: left;">Logistic regression</td>
+<td style="text-align: left;">Logit log odds, univariate + uncertainty</td>
+<td style="text-align: right;">0.928</td>
+<td style="text-align: left;">Gray</td>
+<td style="text-align: right;">0.928</td>
+<td style="text-align: right;">0.000</td>
+</tr>
+<tr>
+<td style="text-align: left;">credit-approval</td>
+<td style="text-align: left;">Random forest</td>
+<td style="text-align: left;">Logit log odds, univariate + uncertainty</td>
+<td style="text-align: right;">0.934</td>
+<td style="text-align: left;">Gray</td>
+<td style="text-align: right;">0.934</td>
+<td style="text-align: right;">0.000</td>
+</tr>
+<tr>
+<td style="text-align: left;">credit-g</td>
+<td style="text-align: left;">Gradient boosting</td>
+<td style="text-align: left;">Logit log odds, joint + uncertainty</td>
+<td style="text-align: right;">0.786</td>
+<td style="text-align: left;">Helmert</td>
+<td style="text-align: right;">0.789</td>
+<td style="text-align: right;">-0.003</td>
+</tr>
+<tr>
+<td style="text-align: left;">credit-g</td>
+<td style="text-align: left;">Logistic regression</td>
+<td style="text-align: left;">Logit coefficients, univariate</td>
+<td style="text-align: right;">0.779</td>
+<td style="text-align: left;">RankHot</td>
+<td style="text-align: right;">0.790</td>
+<td style="text-align: right;">-0.011</td>
+</tr>
+<tr>
+<td style="text-align: left;">credit-g</td>
+<td style="text-align: left;">Random forest</td>
+<td style="text-align: left;">Logit marginal effects, univariate (statsmodels)</td>
+<td style="text-align: right;">0.789</td>
+<td style="text-align: left;">MultiHot</td>
+<td style="text-align: right;">0.798</td>
+<td style="text-align: right;">-0.009</td>
+</tr>
+<tr>
+<td style="text-align: left;">dresses-sales</td>
+<td style="text-align: left;">Gradient boosting</td>
+<td style="text-align: left;">Logit log odds, joint</td>
+<td style="text-align: right;">0.614</td>
+<td style="text-align: left;">WOE</td>
+<td style="text-align: right;">0.615</td>
+<td style="text-align: right;">-0.001</td>
+</tr>
+<tr>
+<td style="text-align: left;">dresses-sales</td>
+<td style="text-align: left;">Logistic regression</td>
+<td style="text-align: left;">Logit log odds, univariate</td>
+<td style="text-align: right;">0.647</td>
+<td style="text-align: left;">GLMM</td>
+<td style="text-align: right;">0.657</td>
+<td style="text-align: right;">-0.010</td>
+</tr>
+<tr>
+<td style="text-align: left;">dresses-sales</td>
+<td style="text-align: left;">Random forest</td>
+<td style="text-align: left;">Logit marginal effects, univariate</td>
+<td style="text-align: right;">0.644</td>
+<td style="text-align: left;">GLMM</td>
+<td style="text-align: right;">0.645</td>
+<td style="text-align: right;">-0.001</td>
+</tr>
+<tr>
+<td style="text-align: left;">colic</td>
+<td style="text-align: left;">Gradient boosting</td>
+<td style="text-align: left;">Logit log odds, joint + uncertainty</td>
+<td style="text-align: right;">0.910</td>
+<td style="text-align: left;">WOE</td>
+<td style="text-align: right;">0.918</td>
+<td style="text-align: right;">-0.008</td>
+</tr>
+<tr>
+<td style="text-align: left;">colic</td>
+<td style="text-align: left;">Logistic regression</td>
+<td style="text-align: left;">Logit marginal effects, univariate</td>
+<td style="text-align: right;">0.895</td>
+<td style="text-align: left;">Summary</td>
+<td style="text-align: right;">0.913</td>
+<td style="text-align: right;">-0.018</td>
+</tr>
+<tr>
+<td style="text-align: left;">colic</td>
+<td style="text-align: left;">Random forest</td>
+<td style="text-align: left;">Logit log odds, univariate + uncertainty</td>
+<td style="text-align: right;">0.916</td>
+<td style="text-align: left;">Summary</td>
+<td style="text-align: right;">0.930</td>
+<td style="text-align: right;">-0.014</td>
+</tr>
+<tr>
+<td style="text-align: left;">churn</td>
+<td style="text-align: left;">Gradient boosting</td>
+<td style="text-align: left;">Logit log odds, joint</td>
+<td style="text-align: right;">0.929</td>
+<td style="text-align: left;">Gray</td>
+<td style="text-align: right;">0.928</td>
+<td style="text-align: right;">+0.001</td>
+</tr>
+<tr>
+<td style="text-align: left;">churn</td>
+<td style="text-align: left;">Logistic regression</td>
+<td style="text-align: left;">Logit log odds, joint</td>
+<td style="text-align: right;">0.862</td>
+<td style="text-align: left;">CatBoost</td>
+<td style="text-align: right;">0.857</td>
+<td style="text-align: right;">+0.005</td>
+</tr>
+<tr>
+<td style="text-align: left;">churn</td>
+<td style="text-align: left;">Random forest</td>
+<td style="text-align: left;">Logit marginal effects, joint (statsmodels)</td>
+<td style="text-align: right;">0.923</td>
+<td style="text-align: left;">WOE</td>
+<td style="text-align: right;">0.920</td>
+<td style="text-align: right;">+0.003</td>
+</tr>
+<tr>
+<td style="text-align: left;">telco-churn</td>
+<td style="text-align: left;">Gradient boosting</td>
+<td style="text-align: left;">Logit log odds, joint (statsmodels)</td>
+<td style="text-align: right;">0.839</td>
+<td style="text-align: left;">CountTarget</td>
+<td style="text-align: right;">0.837</td>
+<td style="text-align: right;">+0.002</td>
+</tr>
+<tr>
+<td style="text-align: left;">telco-churn</td>
+<td style="text-align: left;">Logistic regression</td>
+<td style="text-align: left;">Logit log odds, univariate</td>
+<td style="text-align: right;">0.846</td>
+<td style="text-align: left;">WOE</td>
+<td style="text-align: right;">0.846</td>
+<td style="text-align: right;">0.000</td>
+</tr>
+<tr>
+<td style="text-align: left;">telco-churn</td>
+<td style="text-align: left;">Random forest</td>
+<td style="text-align: left;">Logit log odds, univariate</td>
+<td style="text-align: right;">0.838</td>
+<td style="text-align: left;">CatBoost</td>
+<td style="text-align: right;">0.832</td>
+<td style="text-align: right;">+0.006</td>
+</tr>
+<tr>
+<td style="text-align: left;">speed-dating</td>
+<td style="text-align: left;">Gradient boosting</td>
+<td style="text-align: left;">Logit marginal effects, joint</td>
+<td style="text-align: right;">0.868</td>
+<td style="text-align: left;">Quantile</td>
+<td style="text-align: right;">0.870</td>
+<td style="text-align: right;">-0.002</td>
+</tr>
+<tr>
+<td style="text-align: left;">speed-dating</td>
+<td style="text-align: left;">Logistic regression</td>
+<td style="text-align: left;">Logit log odds, joint</td>
+<td style="text-align: right;">0.850</td>
+<td style="text-align: left;">Ordinal</td>
+<td style="text-align: right;">0.851</td>
+<td style="text-align: right;">-0.001</td>
+</tr>
+<tr>
+<td style="text-align: left;">speed-dating</td>
+<td style="text-align: left;">Random forest</td>
+<td style="text-align: left;">Logit coefficients, joint</td>
+<td style="text-align: right;">0.858</td>
+<td style="text-align: left;">Gray</td>
+<td style="text-align: right;">0.860</td>
+<td style="text-align: right;">-0.002</td>
+</tr>
+<tr>
+<td style="text-align: left;">adult</td>
+<td style="text-align: left;">Gradient boosting</td>
+<td style="text-align: left;">Logit log odds, joint (statsmodels)</td>
+<td style="text-align: right;">0.926</td>
+<td style="text-align: left;">MEstimate</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">+0.001</td>
+</tr>
+<tr>
+<td style="text-align: left;">adult</td>
+<td style="text-align: left;">Logistic regression</td>
+<td style="text-align: left;">Logit log odds, joint + uncertainty</td>
+<td style="text-align: right;">0.908</td>
+<td style="text-align: left;">BackwardDifference</td>
+<td style="text-align: right;">0.908</td>
+<td style="text-align: right;">0.000</td>
+</tr>
+<tr>
+<td style="text-align: left;">adult</td>
+<td style="text-align: left;">Random forest</td>
+<td style="text-align: left;">Logit log odds, joint (statsmodels)</td>
+<td style="text-align: right;">0.913</td>
+<td style="text-align: left;">CatBoost</td>
+<td style="text-align: right;">0.910</td>
+<td style="text-align: right;">+0.003</td>
+</tr>
+<tr>
+<td style="text-align: left;">bank-marketing</td>
+<td style="text-align: left;">Gradient boosting</td>
+<td style="text-align: left;">Logit marginal effects, joint</td>
+<td style="text-align: right;">0.929</td>
+<td style="text-align: left;">Polynomial</td>
+<td style="text-align: right;">0.932</td>
+<td style="text-align: right;">-0.003</td>
+</tr>
+<tr>
+<td style="text-align: left;">bank-marketing</td>
+<td style="text-align: left;">Logistic regression</td>
+<td style="text-align: left;">Logit marginal effects, joint (statsmodels)</td>
+<td style="text-align: right;">0.905</td>
+<td style="text-align: left;">Polynomial</td>
+<td style="text-align: right;">0.905</td>
+<td style="text-align: right;">0.000</td>
+</tr>
+<tr>
+<td style="text-align: left;">bank-marketing</td>
+<td style="text-align: left;">Random forest</td>
+<td style="text-align: left;">Logit coefficients, joint (statsmodels)</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: left;">Helmert</td>
+<td style="text-align: right;">0.926</td>
+<td style="text-align: right;">-0.001</td>
+</tr>
+<tr>
+<td style="text-align: left;">amazon</td>
+<td style="text-align: left;">Gradient boosting</td>
+<td style="text-align: left;">Logit log odds, univariate + uncertainty</td>
+<td style="text-align: right;">0.834</td>
+<td style="text-align: left;">CatBoost</td>
+<td style="text-align: right;">0.827</td>
+<td style="text-align: right;">+0.007</td>
+</tr>
+<tr>
+<td style="text-align: left;">amazon</td>
+<td style="text-align: left;">Logistic regression</td>
+<td style="text-align: left;">Logit log odds, joint + uncertainty</td>
+<td style="text-align: right;">0.842</td>
+<td style="text-align: left;">CatBoost</td>
+<td style="text-align: right;">0.826</td>
+<td style="text-align: right;">+0.016</td>
+</tr>
+<tr>
+<td style="text-align: left;">amazon</td>
+<td style="text-align: left;">Random forest</td>
+<td style="text-align: left;">Logit log odds, univariate + uncertainty</td>
+<td style="text-align: right;">0.820</td>
+<td style="text-align: left;">Gray</td>
+<td style="text-align: right;">0.829</td>
+<td style="text-align: right;">-0.009</td>
+</tr>
+<tr>
+<td style="text-align: left;">kick</td>
+<td style="text-align: left;">Gradient boosting</td>
+<td style="text-align: left;">Logit log odds, joint + uncertainty</td>
+<td style="text-align: right;">0.760</td>
+<td style="text-align: left;">Gray</td>
+<td style="text-align: right;">0.761</td>
+<td style="text-align: right;">-0.001</td>
+</tr>
+<tr>
+<td style="text-align: left;">kick</td>
+<td style="text-align: left;">Logistic regression</td>
+<td style="text-align: left;">Logit log odds, univariate + uncertainty</td>
+<td style="text-align: right;">0.766</td>
+<td style="text-align: left;">CatBoost</td>
+<td style="text-align: right;">0.763</td>
+<td style="text-align: right;">+0.003</td>
+</tr>
+<tr>
+<td style="text-align: left;">kick</td>
+<td style="text-align: left;">Random forest</td>
+<td style="text-align: left;">Logit log odds, joint + uncertainty</td>
+<td style="text-align: right;">0.745</td>
+<td style="text-align: left;">Gray</td>
+<td style="text-align: right;">0.743</td>
+<td style="text-align: right;">+0.002</td>
+</tr>
+<tr>
+<td style="text-align: left;">kdd-upselling</td>
+<td style="text-align: left;">Gradient boosting</td>
+<td style="text-align: left;">Logit log odds, univariate</td>
+<td style="text-align: right;">0.860</td>
+<td style="text-align: left;">Count</td>
+<td style="text-align: right;">0.857</td>
+<td style="text-align: right;">+0.003</td>
+</tr>
+<tr>
+<td style="text-align: left;">kdd-upselling</td>
+<td style="text-align: left;">Logistic regression</td>
+<td style="text-align: left;">Logit log odds, joint</td>
+<td style="text-align: right;">0.795</td>
+<td style="text-align: left;">Count</td>
+<td style="text-align: right;">0.793</td>
+<td style="text-align: right;">+0.002</td>
+</tr>
+<tr>
+<td style="text-align: left;">kdd-upselling</td>
+<td style="text-align: left;">Random forest</td>
+<td style="text-align: left;">Logit log odds, joint + uncertainty</td>
+<td style="text-align: right;">0.829</td>
+<td style="text-align: left;">CatBoost</td>
+<td style="text-align: right;">0.814</td>
+<td style="text-align: right;">+0.015</td>
+</tr>
+</tbody>
+</table>
+</details>
+<h3 id="auc-on-each-dataset">AUC on each dataset<a class="headerlink" href="#auc-on-each-dataset" title="Permanent link">&para;</a></h3>
+<p>Mean AUC over the five folds. The best on each dataset is in bold, and "—" marks a skipped or failed run. Encoders are listed from highest to lowest mean AUC over the datasets they ran on. Click a classifier to open its tables.</p>
+<details class="info">
+<summary>AUC with logistic regression</summary>
+<p><strong>Smaller datasets</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Encoder</th>
+<th style="text-align: right;">tic-tac-toe</th>
+<th style="text-align: right;">credit-approval</th>
+<th style="text-align: right;">credit-g</th>
+<th style="text-align: right;">dresses-sales</th>
+<th style="text-align: right;">colic</th>
+<th style="text-align: right;">churn</th>
+<th style="text-align: right;">telco-churn</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Logit coefficients, joint</td>
+<td style="text-align: right;"><strong>0.998</strong></td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.778</td>
+<td style="text-align: right;">0.636</td>
+<td style="text-align: right;">0.873</td>
+<td style="text-align: right;">0.861</td>
+<td style="text-align: right;">0.845</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit coefficients, joint (statsmodels)</td>
+<td style="text-align: right;"><strong>0.998</strong></td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.778</td>
+<td style="text-align: right;">0.636</td>
+<td style="text-align: right;">0.873</td>
+<td style="text-align: right;">0.861</td>
+<td style="text-align: right;">0.845</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit marginal effects, joint (statsmodels)</td>
+<td style="text-align: right;">0.991</td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.779</td>
+<td style="text-align: right;">0.639</td>
+<td style="text-align: right;">0.873</td>
+<td style="text-align: right;"><strong>0.862</strong></td>
+<td style="text-align: right;">0.845</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit marginal effects, joint</td>
+<td style="text-align: right;">0.991</td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.779</td>
+<td style="text-align: right;">0.638</td>
+<td style="text-align: right;">0.873</td>
+<td style="text-align: right;"><strong>0.862</strong></td>
+<td style="text-align: right;">0.845</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, joint</td>
+<td style="text-align: right;"><strong>0.998</strong></td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.774</td>
+<td style="text-align: right;">0.637</td>
+<td style="text-align: right;">0.870</td>
+<td style="text-align: right;"><strong>0.862</strong></td>
+<td style="text-align: right;">0.845</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, joint (statsmodels)</td>
+<td style="text-align: right;"><strong>0.998</strong></td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.774</td>
+<td style="text-align: right;">0.636</td>
+<td style="text-align: right;">0.870</td>
+<td style="text-align: right;"><strong>0.862</strong></td>
+<td style="text-align: right;">0.845</td>
+</tr>
+<tr>
+<td style="text-align: left;">RankHot</td>
+<td style="text-align: right;">0.990</td>
+<td style="text-align: right;">0.923</td>
+<td style="text-align: right;"><strong>0.790</strong></td>
+<td style="text-align: right;">0.631</td>
+<td style="text-align: right;">0.865</td>
+<td style="text-align: right;">0.852</td>
+<td style="text-align: right;">0.845</td>
+</tr>
+<tr>
+<td style="text-align: left;">BackwardDifference</td>
+<td style="text-align: right;">0.992</td>
+<td style="text-align: right;">0.921</td>
+<td style="text-align: right;">0.788</td>
+<td style="text-align: right;">0.627</td>
+<td style="text-align: right;">0.862</td>
+<td style="text-align: right;">0.854</td>
+<td style="text-align: right;">0.845</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, univariate + uncertainty</td>
+<td style="text-align: right;">0.962</td>
+<td style="text-align: right;"><strong>0.928</strong></td>
+<td style="text-align: right;">0.777</td>
+<td style="text-align: right;">0.635</td>
+<td style="text-align: right;">0.878</td>
+<td style="text-align: right;">0.859</td>
+<td style="text-align: right;">0.845</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, joint + uncertainty</td>
+<td style="text-align: right;">0.993</td>
+<td style="text-align: right;">0.923</td>
+<td style="text-align: right;">0.774</td>
+<td style="text-align: right;">0.619</td>
+<td style="text-align: right;">0.866</td>
+<td style="text-align: right;">0.860</td>
+<td style="text-align: right;">0.844</td>
+</tr>
+<tr>
+<td style="text-align: left;">Polynomial</td>
+<td style="text-align: right;">0.994</td>
+<td style="text-align: right;">0.920</td>
+<td style="text-align: right;">0.789</td>
+<td style="text-align: right;">0.623</td>
+<td style="text-align: right;">0.851</td>
+<td style="text-align: right;">0.852</td>
+<td style="text-align: right;">0.845</td>
+</tr>
+<tr>
+<td style="text-align: left;">Sum</td>
+<td style="text-align: right;">0.992</td>
+<td style="text-align: right;">0.918</td>
+<td style="text-align: right;">0.788</td>
+<td style="text-align: right;">0.625</td>
+<td style="text-align: right;">0.851</td>
+<td style="text-align: right;">0.852</td>
+<td style="text-align: right;">0.845</td>
+</tr>
+<tr>
+<td style="text-align: left;">Helmert</td>
+<td style="text-align: right;">0.994</td>
+<td style="text-align: right;">0.919</td>
+<td style="text-align: right;">0.788</td>
+<td style="text-align: right;">0.611</td>
+<td style="text-align: right;">0.849</td>
+<td style="text-align: right;">0.852</td>
+<td style="text-align: right;">0.845</td>
+</tr>
+<tr>
+<td style="text-align: left;">Gray</td>
+<td style="text-align: right;">0.990</td>
+<td style="text-align: right;"><strong>0.928</strong></td>
+<td style="text-align: right;">0.782</td>
+<td style="text-align: right;">0.632</td>
+<td style="text-align: right;">0.862</td>
+<td style="text-align: right;">0.818</td>
+<td style="text-align: right;">0.845</td>
+</tr>
+<tr>
+<td style="text-align: left;">MultiHot</td>
+<td style="text-align: right;">0.995</td>
+<td style="text-align: right;">0.918</td>
+<td style="text-align: right;">0.788</td>
+<td style="text-align: right;">0.612</td>
+<td style="text-align: right;">0.844</td>
+<td style="text-align: right;">0.851</td>
+<td style="text-align: right;">0.845</td>
+</tr>
+<tr>
+<td style="text-align: left;">OneHot</td>
+<td style="text-align: right;">0.995</td>
+<td style="text-align: right;">0.918</td>
+<td style="text-align: right;">0.788</td>
+<td style="text-align: right;">0.612</td>
+<td style="text-align: right;">0.844</td>
+<td style="text-align: right;">0.851</td>
+<td style="text-align: right;">0.845</td>
+</tr>
+<tr>
+<td style="text-align: left;">BaseN</td>
+<td style="text-align: right;">0.995</td>
+<td style="text-align: right;">0.920</td>
+<td style="text-align: right;">0.782</td>
+<td style="text-align: right;">0.625</td>
+<td style="text-align: right;">0.832</td>
+<td style="text-align: right;">0.829</td>
+<td style="text-align: right;">0.845</td>
+</tr>
+<tr>
+<td style="text-align: left;">Binary</td>
+<td style="text-align: right;">0.995</td>
+<td style="text-align: right;">0.920</td>
+<td style="text-align: right;">0.782</td>
+<td style="text-align: right;">0.625</td>
+<td style="text-align: right;">0.832</td>
+<td style="text-align: right;">0.829</td>
+<td style="text-align: right;">0.845</td>
+</tr>
+<tr>
+<td style="text-align: left;">GLMM</td>
+<td style="text-align: right;">0.825</td>
+<td style="text-align: right;">0.926</td>
+<td style="text-align: right;">0.788</td>
+<td style="text-align: right;"><strong>0.657</strong></td>
+<td style="text-align: right;">0.888</td>
+<td style="text-align: right;">0.856</td>
+<td style="text-align: right;"><strong>0.846</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit coefficients, univariate (statsmodels)</td>
+<td style="text-align: right;">0.820</td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.779</td>
+<td style="text-align: right;">0.646</td>
+<td style="text-align: right;">0.894</td>
+<td style="text-align: right;">0.861</td>
+<td style="text-align: right;"><strong>0.846</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit coefficients, univariate</td>
+<td style="text-align: right;">0.820</td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.779</td>
+<td style="text-align: right;">0.646</td>
+<td style="text-align: right;">0.894</td>
+<td style="text-align: right;">0.861</td>
+<td style="text-align: right;"><strong>0.846</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, univariate (statsmodels)</td>
+<td style="text-align: right;">0.820</td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.779</td>
+<td style="text-align: right;">0.647</td>
+<td style="text-align: right;">0.892</td>
+<td style="text-align: right;">0.861</td>
+<td style="text-align: right;"><strong>0.846</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, univariate</td>
+<td style="text-align: right;">0.820</td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.779</td>
+<td style="text-align: right;">0.647</td>
+<td style="text-align: right;">0.892</td>
+<td style="text-align: right;">0.861</td>
+<td style="text-align: right;"><strong>0.846</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">WOE</td>
+<td style="text-align: right;">0.821</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.786</td>
+<td style="text-align: right;">0.648</td>
+<td style="text-align: right;">0.893</td>
+<td style="text-align: right;">0.853</td>
+<td style="text-align: right;"><strong>0.846</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit marginal effects, univariate (statsmodels)</td>
+<td style="text-align: right;">0.819</td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.777</td>
+<td style="text-align: right;">0.647</td>
+<td style="text-align: right;">0.895</td>
+<td style="text-align: right;">0.861</td>
+<td style="text-align: right;">0.845</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit marginal effects, univariate</td>
+<td style="text-align: right;">0.819</td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.777</td>
+<td style="text-align: right;">0.647</td>
+<td style="text-align: right;">0.895</td>
+<td style="text-align: right;">0.861</td>
+<td style="text-align: right;">0.845</td>
+</tr>
+<tr>
+<td style="text-align: left;">Target</td>
+<td style="text-align: right;">0.818</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.787</td>
+<td style="text-align: right;">0.647</td>
+<td style="text-align: right;">0.886</td>
+<td style="text-align: right;">0.851</td>
+<td style="text-align: right;">0.845</td>
+</tr>
+<tr>
+<td style="text-align: left;">CountTarget</td>
+<td style="text-align: right;">0.819</td>
+<td style="text-align: right;">0.926</td>
+<td style="text-align: right;">0.788</td>
+<td style="text-align: right;">0.647</td>
+<td style="text-align: right;">0.883</td>
+<td style="text-align: right;">0.850</td>
+<td style="text-align: right;"><strong>0.846</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">MEstimate</td>
+<td style="text-align: right;">0.818</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.783</td>
+<td style="text-align: right;">0.631</td>
+<td style="text-align: right;">0.890</td>
+<td style="text-align: right;">0.855</td>
+<td style="text-align: right;">0.845</td>
+</tr>
+<tr>
+<td style="text-align: left;">sklearn Target</td>
+<td style="text-align: right;">0.819</td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.776</td>
+<td style="text-align: right;">0.620</td>
+<td style="text-align: right;">0.899</td>
+<td style="text-align: right;">0.860</td>
+<td style="text-align: right;">0.845</td>
+</tr>
+<tr>
+<td style="text-align: left;">JamesStein</td>
+<td style="text-align: right;">0.818</td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">0.782</td>
+<td style="text-align: right;">0.607</td>
+<td style="text-align: right;">0.887</td>
+<td style="text-align: right;">0.853</td>
+<td style="text-align: right;">0.845</td>
+</tr>
+<tr>
+<td style="text-align: left;">CatBoost</td>
+<td style="text-align: right;">0.745</td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">0.761</td>
+<td style="text-align: right;">0.635</td>
+<td style="text-align: right;">0.909</td>
+<td style="text-align: right;">0.857</td>
+<td style="text-align: right;">0.844</td>
+</tr>
+<tr>
+<td style="text-align: left;">LeaveOneOut</td>
+<td style="text-align: right;">0.816</td>
+<td style="text-align: right;">0.872</td>
+<td style="text-align: right;">0.762</td>
+<td style="text-align: right;">0.619</td>
+<td style="text-align: right;">0.895</td>
+<td style="text-align: right;">0.851</td>
+<td style="text-align: right;">0.806</td>
+</tr>
+<tr>
+<td style="text-align: left;">Summary</td>
+<td style="text-align: right;">0.654</td>
+<td style="text-align: right;">0.919</td>
+<td style="text-align: right;">0.777</td>
+<td style="text-align: right;">0.538</td>
+<td style="text-align: right;"><strong>0.913</strong></td>
+<td style="text-align: right;">0.857</td>
+<td style="text-align: right;">0.844</td>
+</tr>
+<tr>
+<td style="text-align: left;">Hashing</td>
+<td style="text-align: right;"><strong>0.998</strong></td>
+<td style="text-align: right;">0.883</td>
+<td style="text-align: right;">0.705</td>
+<td style="text-align: right;">0.627</td>
+<td style="text-align: right;">0.713</td>
+<td style="text-align: right;">0.726</td>
+<td style="text-align: right;">0.830</td>
+</tr>
+<tr>
+<td style="text-align: left;">Ordinal</td>
+<td style="text-align: right;">0.731</td>
+<td style="text-align: right;">0.919</td>
+<td style="text-align: right;">0.721</td>
+<td style="text-align: right;">0.568</td>
+<td style="text-align: right;">0.863</td>
+<td style="text-align: right;">0.818</td>
+<td style="text-align: right;">0.844</td>
+</tr>
+<tr>
+<td style="text-align: left;">Quantile</td>
+<td style="text-align: right;">0.671</td>
+<td style="text-align: right;">0.926</td>
+<td style="text-align: right;">0.681</td>
+<td style="text-align: right;">0.640</td>
+<td style="text-align: right;">0.885</td>
+<td style="text-align: right;">0.744</td>
+<td style="text-align: right;">0.813</td>
+</tr>
+<tr>
+<td style="text-align: left;">Count</td>
+<td style="text-align: right;">0.594</td>
+<td style="text-align: right;">0.913</td>
+<td style="text-align: right;">0.724</td>
+<td style="text-align: right;">0.551</td>
+<td style="text-align: right;">0.846</td>
+<td style="text-align: right;">0.811</td>
+<td style="text-align: right;">0.844</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Larger datasets</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Encoder</th>
+<th style="text-align: right;">speed-dating</th>
+<th style="text-align: right;">adult</th>
+<th style="text-align: right;">bank-marketing</th>
+<th style="text-align: right;">amazon</th>
+<th style="text-align: right;">kick</th>
+<th style="text-align: right;">kdd-upselling</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Logit log odds, joint (statsmodels)</td>
+<td style="text-align: right;">0.850</td>
+<td style="text-align: right;">0.907</td>
+<td style="text-align: right;">0.904</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit marginal effects, joint (statsmodels)</td>
+<td style="text-align: right;">0.848</td>
+<td style="text-align: right;">0.907</td>
+<td style="text-align: right;"><strong>0.905</strong></td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit coefficients, joint (statsmodels)</td>
+<td style="text-align: right;">0.849</td>
+<td style="text-align: right;">0.907</td>
+<td style="text-align: right;">0.904</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">BackwardDifference</td>
+<td style="text-align: right;">0.846</td>
+<td style="text-align: right;"><strong>0.908</strong></td>
+<td style="text-align: right;"><strong>0.905</strong></td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">RankHot</td>
+<td style="text-align: right;">0.843</td>
+<td style="text-align: right;"><strong>0.908</strong></td>
+<td style="text-align: right;"><strong>0.905</strong></td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">Polynomial</td>
+<td style="text-align: right;">0.843</td>
+<td style="text-align: right;"><strong>0.908</strong></td>
+<td style="text-align: right;"><strong>0.905</strong></td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">Sum</td>
+<td style="text-align: right;">0.832</td>
+<td style="text-align: right;"><strong>0.908</strong></td>
+<td style="text-align: right;"><strong>0.905</strong></td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">OneHot</td>
+<td style="text-align: right;">0.825</td>
+<td style="text-align: right;">0.907</td>
+<td style="text-align: right;"><strong>0.905</strong></td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">MultiHot</td>
+<td style="text-align: right;">0.825</td>
+<td style="text-align: right;">0.907</td>
+<td style="text-align: right;"><strong>0.905</strong></td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">Helmert</td>
+<td style="text-align: right;">0.824</td>
+<td style="text-align: right;">0.907</td>
+<td style="text-align: right;"><strong>0.905</strong></td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit coefficients, univariate (statsmodels)</td>
+<td style="text-align: right;">0.845</td>
+<td style="text-align: right;">0.904</td>
+<td style="text-align: right;">0.903</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">0.762</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, univariate (statsmodels)</td>
+<td style="text-align: right;">0.845</td>
+<td style="text-align: right;">0.904</td>
+<td style="text-align: right;">0.903</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">0.762</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit marginal effects, univariate (statsmodels)</td>
+<td style="text-align: right;">0.843</td>
+<td style="text-align: right;">0.903</td>
+<td style="text-align: right;">0.903</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">0.763</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">GLMM</td>
+<td style="text-align: right;">0.839</td>
+<td style="text-align: right;">0.904</td>
+<td style="text-align: right;">0.902</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">0.748</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, joint</td>
+<td style="text-align: right;">0.850</td>
+<td style="text-align: right;">0.907</td>
+<td style="text-align: right;">0.904</td>
+<td style="text-align: right;">0.840</td>
+<td style="text-align: right;">0.764</td>
+<td style="text-align: right;"><strong>0.795</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, joint + uncertainty</td>
+<td style="text-align: right;">0.849</td>
+<td style="text-align: right;"><strong>0.908</strong></td>
+<td style="text-align: right;">0.903</td>
+<td style="text-align: right;"><strong>0.842</strong></td>
+<td style="text-align: right;">0.765</td>
+<td style="text-align: right;">0.794</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit coefficients, joint</td>
+<td style="text-align: right;">0.849</td>
+<td style="text-align: right;">0.907</td>
+<td style="text-align: right;">0.904</td>
+<td style="text-align: right;">0.840</td>
+<td style="text-align: right;">0.764</td>
+<td style="text-align: right;"><strong>0.795</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit marginal effects, joint</td>
+<td style="text-align: right;">0.848</td>
+<td style="text-align: right;">0.907</td>
+<td style="text-align: right;"><strong>0.905</strong></td>
+<td style="text-align: right;">0.835</td>
+<td style="text-align: right;">0.763</td>
+<td style="text-align: right;">0.794</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, univariate + uncertainty</td>
+<td style="text-align: right;">0.846</td>
+<td style="text-align: right;">0.906</td>
+<td style="text-align: right;">0.901</td>
+<td style="text-align: right;">0.835</td>
+<td style="text-align: right;"><strong>0.766</strong></td>
+<td style="text-align: right;">0.793</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit coefficients, univariate</td>
+<td style="text-align: right;">0.845</td>
+<td style="text-align: right;">0.904</td>
+<td style="text-align: right;">0.903</td>
+<td style="text-align: right;">0.834</td>
+<td style="text-align: right;">0.762</td>
+<td style="text-align: right;">0.794</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, univariate</td>
+<td style="text-align: right;">0.845</td>
+<td style="text-align: right;">0.904</td>
+<td style="text-align: right;">0.903</td>
+<td style="text-align: right;">0.834</td>
+<td style="text-align: right;">0.762</td>
+<td style="text-align: right;">0.794</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit marginal effects, univariate</td>
+<td style="text-align: right;">0.843</td>
+<td style="text-align: right;">0.903</td>
+<td style="text-align: right;">0.903</td>
+<td style="text-align: right;">0.828</td>
+<td style="text-align: right;">0.763</td>
+<td style="text-align: right;">0.793</td>
+</tr>
+<tr>
+<td style="text-align: left;">CatBoost</td>
+<td style="text-align: right;">0.843</td>
+<td style="text-align: right;">0.903</td>
+<td style="text-align: right;">0.903</td>
+<td style="text-align: right;">0.826</td>
+<td style="text-align: right;">0.763</td>
+<td style="text-align: right;">0.792</td>
+</tr>
+<tr>
+<td style="text-align: left;">sklearn Target</td>
+<td style="text-align: right;">0.843</td>
+<td style="text-align: right;">0.904</td>
+<td style="text-align: right;">0.903</td>
+<td style="text-align: right;">0.820</td>
+<td style="text-align: right;">0.763</td>
+<td style="text-align: right;">0.791</td>
+</tr>
+<tr>
+<td style="text-align: left;">LeaveOneOut</td>
+<td style="text-align: right;">0.793</td>
+<td style="text-align: right;">0.904</td>
+<td style="text-align: right;">0.903</td>
+<td style="text-align: right;">0.822</td>
+<td style="text-align: right;">0.763</td>
+<td style="text-align: right;">0.789</td>
+</tr>
+<tr>
+<td style="text-align: left;">WOE</td>
+<td style="text-align: right;">0.839</td>
+<td style="text-align: right;">0.904</td>
+<td style="text-align: right;">0.902</td>
+<td style="text-align: right;">0.780</td>
+<td style="text-align: right;">0.747</td>
+<td style="text-align: right;">0.742</td>
+</tr>
+<tr>
+<td style="text-align: left;">Target</td>
+<td style="text-align: right;">0.838</td>
+<td style="text-align: right;">0.904</td>
+<td style="text-align: right;">0.903</td>
+<td style="text-align: right;">0.819</td>
+<td style="text-align: right;">0.748</td>
+<td style="text-align: right;">0.651</td>
+</tr>
+<tr>
+<td style="text-align: left;">Gray</td>
+<td style="text-align: right;">0.848</td>
+<td style="text-align: right;">0.900</td>
+<td style="text-align: right;">0.904</td>
+<td style="text-align: right;">0.661</td>
+<td style="text-align: right;">0.762</td>
+<td style="text-align: right;">0.786</td>
+</tr>
+<tr>
+<td style="text-align: left;">CountTarget</td>
+<td style="text-align: right;">0.839</td>
+<td style="text-align: right;">0.904</td>
+<td style="text-align: right;">0.902</td>
+<td style="text-align: right;">0.820</td>
+<td style="text-align: right;">0.746</td>
+<td style="text-align: right;">0.649</td>
+</tr>
+<tr>
+<td style="text-align: left;">BaseN</td>
+<td style="text-align: right;">0.849</td>
+<td style="text-align: right;">0.899</td>
+<td style="text-align: right;">0.896</td>
+<td style="text-align: right;">0.642</td>
+<td style="text-align: right;">0.760</td>
+<td style="text-align: right;">0.790</td>
+</tr>
+<tr>
+<td style="text-align: left;">Binary</td>
+<td style="text-align: right;">0.849</td>
+<td style="text-align: right;">0.899</td>
+<td style="text-align: right;">0.896</td>
+<td style="text-align: right;">0.642</td>
+<td style="text-align: right;">0.760</td>
+<td style="text-align: right;">0.790</td>
+</tr>
+<tr>
+<td style="text-align: left;">MEstimate</td>
+<td style="text-align: right;">0.838</td>
+<td style="text-align: right;">0.904</td>
+<td style="text-align: right;">0.903</td>
+<td style="text-align: right;">0.798</td>
+<td style="text-align: right;">0.739</td>
+<td style="text-align: right;">0.627</td>
+</tr>
+<tr>
+<td style="text-align: left;">JamesStein</td>
+<td style="text-align: right;">0.832</td>
+<td style="text-align: right;">0.904</td>
+<td style="text-align: right;">0.903</td>
+<td style="text-align: right;">0.794</td>
+<td style="text-align: right;">0.725</td>
+<td style="text-align: right;">0.640</td>
+</tr>
+<tr>
+<td style="text-align: left;">Count</td>
+<td style="text-align: right;">0.849</td>
+<td style="text-align: right;">0.884</td>
+<td style="text-align: right;">0.876</td>
+<td style="text-align: right;">0.596</td>
+<td style="text-align: right;">0.750</td>
+<td style="text-align: right;">0.793</td>
+</tr>
+<tr>
+<td style="text-align: left;">Summary</td>
+<td style="text-align: right;">0.847</td>
+<td style="text-align: right;">0.902</td>
+<td style="text-align: right;">0.880</td>
+<td style="text-align: right;">0.729</td>
+<td style="text-align: right;">0.738</td>
+<td style="text-align: right;">0.648</td>
+</tr>
+<tr>
+<td style="text-align: left;">Ordinal</td>
+<td style="text-align: right;"><strong>0.851</strong></td>
+<td style="text-align: right;">0.882</td>
+<td style="text-align: right;">0.886</td>
+<td style="text-align: right;">0.542</td>
+<td style="text-align: right;">0.739</td>
+<td style="text-align: right;">0.790</td>
+</tr>
+<tr>
+<td style="text-align: left;">Quantile</td>
+<td style="text-align: right;">0.844</td>
+<td style="text-align: right;">0.828</td>
+<td style="text-align: right;">0.859</td>
+<td style="text-align: right;">0.617</td>
+<td style="text-align: right;">0.745</td>
+<td style="text-align: right;">0.651</td>
+</tr>
+<tr>
+<td style="text-align: left;">Hashing</td>
+<td style="text-align: right;">0.844</td>
+<td style="text-align: right;">0.878</td>
+<td style="text-align: right;">0.868</td>
+<td style="text-align: right;">0.527</td>
+<td style="text-align: right;">0.693</td>
+<td style="text-align: right;">0.716</td>
+</tr>
+</tbody>
+</table>
+</details>
+<details class="info">
+<summary>AUC with gradient boosting</summary>
+<p><strong>Smaller datasets</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Encoder</th>
+<th style="text-align: right;">tic-tac-toe</th>
+<th style="text-align: right;">credit-approval</th>
+<th style="text-align: right;">credit-g</th>
+<th style="text-align: right;">dresses-sales</th>
+<th style="text-align: right;">colic</th>
+<th style="text-align: right;">churn</th>
+<th style="text-align: right;">telco-churn</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">WOE</td>
+<td style="text-align: right;">0.999</td>
+<td style="text-align: right;">0.928</td>
+<td style="text-align: right;">0.779</td>
+<td style="text-align: right;"><strong>0.615</strong></td>
+<td style="text-align: right;">0.918</td>
+<td style="text-align: right;">0.922</td>
+<td style="text-align: right;">0.837</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, univariate</td>
+<td style="text-align: right;">0.986</td>
+<td style="text-align: right;">0.928</td>
+<td style="text-align: right;">0.786</td>
+<td style="text-align: right;">0.613</td>
+<td style="text-align: right;">0.904</td>
+<td style="text-align: right;">0.926</td>
+<td style="text-align: right;">0.836</td>
+</tr>
+<tr>
+<td style="text-align: left;">Polynomial</td>
+<td style="text-align: right;">0.999</td>
+<td style="text-align: right;">0.930</td>
+<td style="text-align: right;"><strong>0.789</strong></td>
+<td style="text-align: right;">0.593</td>
+<td style="text-align: right;">0.913</td>
+<td style="text-align: right;">0.918</td>
+<td style="text-align: right;">0.833</td>
+</tr>
+<tr>
+<td style="text-align: left;">GLMM</td>
+<td style="text-align: right;">0.999</td>
+<td style="text-align: right;">0.928</td>
+<td style="text-align: right;">0.783</td>
+<td style="text-align: right;">0.607</td>
+<td style="text-align: right;">0.898</td>
+<td style="text-align: right;">0.922</td>
+<td style="text-align: right;">0.837</td>
+</tr>
+<tr>
+<td style="text-align: left;">MEstimate</td>
+<td style="text-align: right;">0.999</td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.787</td>
+<td style="text-align: right;">0.600</td>
+<td style="text-align: right;">0.903</td>
+<td style="text-align: right;">0.921</td>
+<td style="text-align: right;">0.837</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, joint</td>
+<td style="text-align: right;">0.999</td>
+<td style="text-align: right;">0.929</td>
+<td style="text-align: right;">0.778</td>
+<td style="text-align: right;">0.614</td>
+<td style="text-align: right;">0.886</td>
+<td style="text-align: right;"><strong>0.929</strong></td>
+<td style="text-align: right;">0.838</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, univariate (statsmodels)</td>
+<td style="text-align: right;">0.986</td>
+<td style="text-align: right;">0.928</td>
+<td style="text-align: right;">0.786</td>
+<td style="text-align: right;">0.612</td>
+<td style="text-align: right;">0.897</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.836</td>
+</tr>
+<tr>
+<td style="text-align: left;">sklearn Target</td>
+<td style="text-align: right;">0.984</td>
+<td style="text-align: right;">0.928</td>
+<td style="text-align: right;">0.785</td>
+<td style="text-align: right;">0.591</td>
+<td style="text-align: right;"><strong>0.920</strong></td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.837</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, joint (statsmodels)</td>
+<td style="text-align: right;">0.999</td>
+<td style="text-align: right;">0.929</td>
+<td style="text-align: right;">0.779</td>
+<td style="text-align: right;">0.606</td>
+<td style="text-align: right;">0.891</td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;"><strong>0.839</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit coefficients, joint</td>
+<td style="text-align: right;">0.997</td>
+<td style="text-align: right;">0.930</td>
+<td style="text-align: right;">0.771</td>
+<td style="text-align: right;">0.609</td>
+<td style="text-align: right;">0.894</td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.838</td>
+</tr>
+<tr>
+<td style="text-align: left;">JamesStein</td>
+<td style="text-align: right;">0.999</td>
+<td style="text-align: right;">0.929</td>
+<td style="text-align: right;">0.787</td>
+<td style="text-align: right;">0.597</td>
+<td style="text-align: right;">0.898</td>
+<td style="text-align: right;">0.919</td>
+<td style="text-align: right;">0.837</td>
+</tr>
+<tr>
+<td style="text-align: left;">CountTarget</td>
+<td style="text-align: right;">0.999</td>
+<td style="text-align: right;">0.928</td>
+<td style="text-align: right;">0.788</td>
+<td style="text-align: right;">0.578</td>
+<td style="text-align: right;">0.915</td>
+<td style="text-align: right;">0.921</td>
+<td style="text-align: right;">0.837</td>
+</tr>
+<tr>
+<td style="text-align: left;">Target</td>
+<td style="text-align: right;">0.999</td>
+<td style="text-align: right;">0.928</td>
+<td style="text-align: right;">0.788</td>
+<td style="text-align: right;">0.578</td>
+<td style="text-align: right;">0.915</td>
+<td style="text-align: right;">0.921</td>
+<td style="text-align: right;">0.837</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit marginal effects, univariate</td>
+<td style="text-align: right;">0.986</td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.781</td>
+<td style="text-align: right;">0.609</td>
+<td style="text-align: right;">0.900</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.837</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit marginal effects, univariate (statsmodels)</td>
+<td style="text-align: right;">0.986</td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.781</td>
+<td style="text-align: right;">0.609</td>
+<td style="text-align: right;">0.900</td>
+<td style="text-align: right;">0.923</td>
+<td style="text-align: right;">0.837</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit coefficients, joint (statsmodels)</td>
+<td style="text-align: right;">0.997</td>
+<td style="text-align: right;">0.930</td>
+<td style="text-align: right;">0.771</td>
+<td style="text-align: right;">0.609</td>
+<td style="text-align: right;">0.889</td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">0.838</td>
+</tr>
+<tr>
+<td style="text-align: left;">Count</td>
+<td style="text-align: right;"><strong>1.000</strong></td>
+<td style="text-align: right;">0.926</td>
+<td style="text-align: right;">0.773</td>
+<td style="text-align: right;">0.601</td>
+<td style="text-align: right;">0.895</td>
+<td style="text-align: right;">0.926</td>
+<td style="text-align: right;">0.834</td>
+</tr>
+<tr>
+<td style="text-align: left;">OneHot</td>
+<td style="text-align: right;">0.999</td>
+<td style="text-align: right;">0.928</td>
+<td style="text-align: right;">0.786</td>
+<td style="text-align: right;">0.583</td>
+<td style="text-align: right;">0.904</td>
+<td style="text-align: right;">0.918</td>
+<td style="text-align: right;">0.835</td>
+</tr>
+<tr>
+<td style="text-align: left;">MultiHot</td>
+<td style="text-align: right;">0.999</td>
+<td style="text-align: right;">0.928</td>
+<td style="text-align: right;">0.786</td>
+<td style="text-align: right;">0.583</td>
+<td style="text-align: right;">0.904</td>
+<td style="text-align: right;">0.918</td>
+<td style="text-align: right;">0.835</td>
+</tr>
+<tr>
+<td style="text-align: left;">Sum</td>
+<td style="text-align: right;">0.999</td>
+<td style="text-align: right;">0.928</td>
+<td style="text-align: right;">0.786</td>
+<td style="text-align: right;">0.583</td>
+<td style="text-align: right;">0.904</td>
+<td style="text-align: right;">0.918</td>
+<td style="text-align: right;">0.835</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, joint + uncertainty</td>
+<td style="text-align: right;">0.996</td>
+<td style="text-align: right;"><strong>0.936</strong></td>
+<td style="text-align: right;">0.786</td>
+<td style="text-align: right;">0.575</td>
+<td style="text-align: right;">0.910</td>
+<td style="text-align: right;">0.913</td>
+<td style="text-align: right;">0.837</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit coefficients, univariate (statsmodels)</td>
+<td style="text-align: right;">0.987</td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.774</td>
+<td style="text-align: right;">0.610</td>
+<td style="text-align: right;">0.889</td>
+<td style="text-align: right;">0.926</td>
+<td style="text-align: right;">0.838</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit marginal effects, joint</td>
+<td style="text-align: right;">0.998</td>
+<td style="text-align: right;">0.929</td>
+<td style="text-align: right;">0.777</td>
+<td style="text-align: right;">0.592</td>
+<td style="text-align: right;">0.889</td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.837</td>
+</tr>
+<tr>
+<td style="text-align: left;">Gray</td>
+<td style="text-align: right;"><strong>1.000</strong></td>
+<td style="text-align: right;">0.929</td>
+<td style="text-align: right;">0.782</td>
+<td style="text-align: right;">0.580</td>
+<td style="text-align: right;">0.895</td>
+<td style="text-align: right;">0.928</td>
+<td style="text-align: right;">0.834</td>
+</tr>
+<tr>
+<td style="text-align: left;">RankHot</td>
+<td style="text-align: right;"><strong>1.000</strong></td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.783</td>
+<td style="text-align: right;">0.589</td>
+<td style="text-align: right;">0.889</td>
+<td style="text-align: right;">0.926</td>
+<td style="text-align: right;">0.834</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit coefficients, univariate</td>
+<td style="text-align: right;">0.987</td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.774</td>
+<td style="text-align: right;">0.606</td>
+<td style="text-align: right;">0.889</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.838</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit marginal effects, joint (statsmodels)</td>
+<td style="text-align: right;">0.998</td>
+<td style="text-align: right;">0.929</td>
+<td style="text-align: right;">0.774</td>
+<td style="text-align: right;">0.589</td>
+<td style="text-align: right;">0.891</td>
+<td style="text-align: right;">0.926</td>
+<td style="text-align: right;">0.837</td>
+</tr>
+<tr>
+<td style="text-align: left;">Ordinal</td>
+<td style="text-align: right;"><strong>1.000</strong></td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.785</td>
+<td style="text-align: right;">0.575</td>
+<td style="text-align: right;">0.897</td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.834</td>
+</tr>
+<tr>
+<td style="text-align: left;">BackwardDifference</td>
+<td style="text-align: right;"><strong>1.000</strong></td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.785</td>
+<td style="text-align: right;">0.571</td>
+<td style="text-align: right;">0.895</td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.834</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, univariate + uncertainty</td>
+<td style="text-align: right;">0.964</td>
+<td style="text-align: right;">0.932</td>
+<td style="text-align: right;">0.785</td>
+<td style="text-align: right;">0.601</td>
+<td style="text-align: right;">0.903</td>
+<td style="text-align: right;">0.920</td>
+<td style="text-align: right;">0.834</td>
+</tr>
+<tr>
+<td style="text-align: left;">Helmert</td>
+<td style="text-align: right;">0.999</td>
+<td style="text-align: right;">0.929</td>
+<td style="text-align: right;"><strong>0.789</strong></td>
+<td style="text-align: right;">0.557</td>
+<td style="text-align: right;">0.902</td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">0.836</td>
+</tr>
+<tr>
+<td style="text-align: left;">BaseN</td>
+<td style="text-align: right;">0.998</td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.779</td>
+<td style="text-align: right;">0.573</td>
+<td style="text-align: right;">0.864</td>
+<td style="text-align: right;">0.926</td>
+<td style="text-align: right;">0.836</td>
+</tr>
+<tr>
+<td style="text-align: left;">Binary</td>
+<td style="text-align: right;">0.998</td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.779</td>
+<td style="text-align: right;">0.573</td>
+<td style="text-align: right;">0.864</td>
+<td style="text-align: right;">0.926</td>
+<td style="text-align: right;">0.836</td>
+</tr>
+<tr>
+<td style="text-align: left;">Hashing</td>
+<td style="text-align: right;">0.998</td>
+<td style="text-align: right;">0.898</td>
+<td style="text-align: right;">0.743</td>
+<td style="text-align: right;">0.579</td>
+<td style="text-align: right;">0.764</td>
+<td style="text-align: right;">0.837</td>
+<td style="text-align: right;">0.831</td>
+</tr>
+<tr>
+<td style="text-align: left;">CatBoost</td>
+<td style="text-align: right;">0.623</td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.772</td>
+<td style="text-align: right;">0.609</td>
+<td style="text-align: right;">0.916</td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">0.836</td>
+</tr>
+<tr>
+<td style="text-align: left;">Summary</td>
+<td style="text-align: right;">0.654</td>
+<td style="text-align: right;">0.923</td>
+<td style="text-align: right;">0.776</td>
+<td style="text-align: right;">0.564</td>
+<td style="text-align: right;">0.909</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.834</td>
+</tr>
+<tr>
+<td style="text-align: left;">Quantile</td>
+<td style="text-align: right;">0.671</td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">0.688</td>
+<td style="text-align: right;">0.593</td>
+<td style="text-align: right;">0.886</td>
+<td style="text-align: right;">0.810</td>
+<td style="text-align: right;">0.814</td>
+</tr>
+<tr>
+<td style="text-align: left;">LeaveOneOut</td>
+<td style="text-align: right;">0.493</td>
+<td style="text-align: right;">0.692</td>
+<td style="text-align: right;">0.495</td>
+<td style="text-align: right;">0.533</td>
+<td style="text-align: right;">0.487</td>
+<td style="text-align: right;">0.609</td>
+<td style="text-align: right;">0.504</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Larger datasets</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Encoder</th>
+<th style="text-align: right;">speed-dating</th>
+<th style="text-align: right;">adult</th>
+<th style="text-align: right;">bank-marketing</th>
+<th style="text-align: right;">amazon</th>
+<th style="text-align: right;">kick</th>
+<th style="text-align: right;">kdd-upselling</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Polynomial</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;"><strong>0.932</strong></td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">OneHot</td>
+<td style="text-align: right;">0.869</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.931</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">MultiHot</td>
+<td style="text-align: right;">0.869</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.931</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">Sum</td>
+<td style="text-align: right;">0.869</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.931</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">Helmert</td>
+<td style="text-align: right;">0.869</td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">0.931</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">BackwardDifference</td>
+<td style="text-align: right;">0.869</td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">0.929</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">RankHot</td>
+<td style="text-align: right;">0.869</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.928</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit coefficients, joint (statsmodels)</td>
+<td style="text-align: right;">0.867</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.928</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit marginal effects, joint (statsmodels)</td>
+<td style="text-align: right;">0.866</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.928</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, joint (statsmodels)</td>
+<td style="text-align: right;">0.864</td>
+<td style="text-align: right;"><strong>0.926</strong></td>
+<td style="text-align: right;">0.928</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, univariate (statsmodels)</td>
+<td style="text-align: right;">0.867</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">0.756</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit marginal effects, univariate (statsmodels)</td>
+<td style="text-align: right;">0.867</td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">0.759</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit coefficients, univariate (statsmodels)</td>
+<td style="text-align: right;">0.867</td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">0.756</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">GLMM</td>
+<td style="text-align: right;">0.858</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.928</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">0.747</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit coefficients, joint</td>
+<td style="text-align: right;">0.867</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.928</td>
+<td style="text-align: right;">0.833</td>
+<td style="text-align: right;">0.759</td>
+<td style="text-align: right;">0.859</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, univariate + uncertainty</td>
+<td style="text-align: right;">0.867</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;"><strong>0.834</strong></td>
+<td style="text-align: right;">0.757</td>
+<td style="text-align: right;">0.858</td>
+</tr>
+<tr>
+<td style="text-align: left;">sklearn Target</td>
+<td style="text-align: right;">0.867</td>
+<td style="text-align: right;"><strong>0.926</strong></td>
+<td style="text-align: right;">0.926</td>
+<td style="text-align: right;">0.830</td>
+<td style="text-align: right;">0.757</td>
+<td style="text-align: right;">0.858</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit marginal effects, joint</td>
+<td style="text-align: right;">0.868</td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">0.929</td>
+<td style="text-align: right;">0.828</td>
+<td style="text-align: right;">0.758</td>
+<td style="text-align: right;">0.857</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, joint</td>
+<td style="text-align: right;">0.866</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.928</td>
+<td style="text-align: right;">0.827</td>
+<td style="text-align: right;">0.757</td>
+<td style="text-align: right;">0.859</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, univariate</td>
+<td style="text-align: right;">0.865</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.829</td>
+<td style="text-align: right;">0.757</td>
+<td style="text-align: right;"><strong>0.860</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, joint + uncertainty</td>
+<td style="text-align: right;">0.865</td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">0.928</td>
+<td style="text-align: right;">0.826</td>
+<td style="text-align: right;">0.760</td>
+<td style="text-align: right;">0.858</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit marginal effects, univariate</td>
+<td style="text-align: right;">0.867</td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.827</td>
+<td style="text-align: right;">0.759</td>
+<td style="text-align: right;">0.858</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit coefficients, univariate</td>
+<td style="text-align: right;">0.867</td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.826</td>
+<td style="text-align: right;">0.756</td>
+<td style="text-align: right;">0.853</td>
+</tr>
+<tr>
+<td style="text-align: left;">CatBoost</td>
+<td style="text-align: right;">0.860</td>
+<td style="text-align: right;">0.923</td>
+<td style="text-align: right;">0.923</td>
+<td style="text-align: right;">0.827</td>
+<td style="text-align: right;">0.755</td>
+<td style="text-align: right;">0.857</td>
+</tr>
+<tr>
+<td style="text-align: left;">Gray</td>
+<td style="text-align: right;"><strong>0.870</strong></td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">0.929</td>
+<td style="text-align: right;">0.805</td>
+<td style="text-align: right;"><strong>0.761</strong></td>
+<td style="text-align: right;">0.853</td>
+</tr>
+<tr>
+<td style="text-align: left;">Count</td>
+<td style="text-align: right;">0.869</td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">0.929</td>
+<td style="text-align: right;">0.801</td>
+<td style="text-align: right;">0.760</td>
+<td style="text-align: right;">0.857</td>
+</tr>
+<tr>
+<td style="text-align: left;">BaseN</td>
+<td style="text-align: right;">0.868</td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.787</td>
+<td style="text-align: right;">0.760</td>
+<td style="text-align: right;">0.854</td>
+</tr>
+<tr>
+<td style="text-align: left;">Binary</td>
+<td style="text-align: right;">0.868</td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.787</td>
+<td style="text-align: right;">0.760</td>
+<td style="text-align: right;">0.854</td>
+</tr>
+<tr>
+<td style="text-align: left;">Ordinal</td>
+<td style="text-align: right;">0.869</td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">0.929</td>
+<td style="text-align: right;">0.777</td>
+<td style="text-align: right;">0.760</td>
+<td style="text-align: right;">0.855</td>
+</tr>
+<tr>
+<td style="text-align: left;">WOE</td>
+<td style="text-align: right;">0.855</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.929</td>
+<td style="text-align: right;">0.822</td>
+<td style="text-align: right;">0.749</td>
+<td style="text-align: right;">0.821</td>
+</tr>
+<tr>
+<td style="text-align: left;">Summary</td>
+<td style="text-align: right;">0.865</td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">0.904</td>
+<td style="text-align: right;">0.732</td>
+<td style="text-align: right;">0.736</td>
+<td style="text-align: right;">0.772</td>
+</tr>
+<tr>
+<td style="text-align: left;">CountTarget</td>
+<td style="text-align: right;">0.862</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.929</td>
+<td style="text-align: right;">0.798</td>
+<td style="text-align: right;">0.739</td>
+<td style="text-align: right;">0.669</td>
+</tr>
+<tr>
+<td style="text-align: left;">Target</td>
+<td style="text-align: right;">0.862</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.929</td>
+<td style="text-align: right;">0.798</td>
+<td style="text-align: right;">0.739</td>
+<td style="text-align: right;">0.669</td>
+</tr>
+<tr>
+<td style="text-align: left;">Hashing</td>
+<td style="text-align: right;">0.867</td>
+<td style="text-align: right;">0.915</td>
+<td style="text-align: right;">0.911</td>
+<td style="text-align: right;">0.606</td>
+<td style="text-align: right;">0.718</td>
+<td style="text-align: right;">0.852</td>
+</tr>
+<tr>
+<td style="text-align: left;">MEstimate</td>
+<td style="text-align: right;">0.841</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.929</td>
+<td style="text-align: right;">0.785</td>
+<td style="text-align: right;">0.719</td>
+<td style="text-align: right;">0.663</td>
+</tr>
+<tr>
+<td style="text-align: left;">Quantile</td>
+<td style="text-align: right;"><strong>0.870</strong></td>
+<td style="text-align: right;">0.868</td>
+<td style="text-align: right;">0.894</td>
+<td style="text-align: right;">0.620</td>
+<td style="text-align: right;">0.745</td>
+<td style="text-align: right;">0.802</td>
+</tr>
+<tr>
+<td style="text-align: left;">JamesStein</td>
+<td style="text-align: right;">0.839</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.929</td>
+<td style="text-align: right;">0.740</td>
+<td style="text-align: right;">0.708</td>
+<td style="text-align: right;">0.611</td>
+</tr>
+<tr>
+<td style="text-align: left;">LeaveOneOut</td>
+<td style="text-align: right;">0.500</td>
+<td style="text-align: right;">0.497</td>
+<td style="text-align: right;">0.438</td>
+<td style="text-align: right;">0.586</td>
+<td style="text-align: right;">0.436</td>
+<td style="text-align: right;">0.502</td>
+</tr>
+</tbody>
+</table>
+</details>
+<details class="info">
+<summary>AUC with random forest</summary>
+<p><strong>Smaller datasets</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Encoder</th>
+<th style="text-align: right;">tic-tac-toe</th>
+<th style="text-align: right;">credit-approval</th>
+<th style="text-align: right;">credit-g</th>
+<th style="text-align: right;">dresses-sales</th>
+<th style="text-align: right;">colic</th>
+<th style="text-align: right;">churn</th>
+<th style="text-align: right;">telco-churn</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">WOE</td>
+<td style="text-align: right;"><strong>0.999</strong></td>
+<td style="text-align: right;">0.932</td>
+<td style="text-align: right;">0.794</td>
+<td style="text-align: right;">0.636</td>
+<td style="text-align: right;">0.922</td>
+<td style="text-align: right;">0.920</td>
+<td style="text-align: right;">0.827</td>
+</tr>
+<tr>
+<td style="text-align: left;">GLMM</td>
+<td style="text-align: right;"><strong>0.999</strong></td>
+<td style="text-align: right;">0.931</td>
+<td style="text-align: right;">0.793</td>
+<td style="text-align: right;"><strong>0.645</strong></td>
+<td style="text-align: right;">0.911</td>
+<td style="text-align: right;">0.919</td>
+<td style="text-align: right;">0.827</td>
+</tr>
+<tr>
+<td style="text-align: left;">sklearn Target</td>
+<td style="text-align: right;">0.982</td>
+<td style="text-align: right;">0.932</td>
+<td style="text-align: right;">0.792</td>
+<td style="text-align: right;">0.631</td>
+<td style="text-align: right;">0.929</td>
+<td style="text-align: right;">0.920</td>
+<td style="text-align: right;">0.836</td>
+</tr>
+<tr>
+<td style="text-align: left;">MEstimate</td>
+<td style="text-align: right;"><strong>0.999</strong></td>
+<td style="text-align: right;">0.932</td>
+<td style="text-align: right;">0.795</td>
+<td style="text-align: right;">0.630</td>
+<td style="text-align: right;">0.919</td>
+<td style="text-align: right;">0.918</td>
+<td style="text-align: right;">0.827</td>
+</tr>
+<tr>
+<td style="text-align: left;">JamesStein</td>
+<td style="text-align: right;"><strong>0.999</strong></td>
+<td style="text-align: right;">0.932</td>
+<td style="text-align: right;">0.791</td>
+<td style="text-align: right;">0.631</td>
+<td style="text-align: right;">0.918</td>
+<td style="text-align: right;">0.918</td>
+<td style="text-align: right;">0.827</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, univariate (statsmodels)</td>
+<td style="text-align: right;">0.979</td>
+<td style="text-align: right;">0.933</td>
+<td style="text-align: right;">0.789</td>
+<td style="text-align: right;">0.640</td>
+<td style="text-align: right;">0.914</td>
+<td style="text-align: right;">0.922</td>
+<td style="text-align: right;"><strong>0.838</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, univariate</td>
+<td style="text-align: right;">0.979</td>
+<td style="text-align: right;">0.933</td>
+<td style="text-align: right;">0.789</td>
+<td style="text-align: right;">0.640</td>
+<td style="text-align: right;">0.914</td>
+<td style="text-align: right;">0.922</td>
+<td style="text-align: right;"><strong>0.838</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Target</td>
+<td style="text-align: right;"><strong>0.999</strong></td>
+<td style="text-align: right;">0.932</td>
+<td style="text-align: right;">0.797</td>
+<td style="text-align: right;">0.611</td>
+<td style="text-align: right;">0.918</td>
+<td style="text-align: right;">0.918</td>
+<td style="text-align: right;">0.827</td>
+</tr>
+<tr>
+<td style="text-align: left;">CountTarget</td>
+<td style="text-align: right;"><strong>0.999</strong></td>
+<td style="text-align: right;">0.932</td>
+<td style="text-align: right;">0.797</td>
+<td style="text-align: right;">0.611</td>
+<td style="text-align: right;">0.918</td>
+<td style="text-align: right;">0.918</td>
+<td style="text-align: right;">0.827</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit coefficients, joint (statsmodels)</td>
+<td style="text-align: right;">0.998</td>
+<td style="text-align: right;">0.928</td>
+<td style="text-align: right;">0.783</td>
+<td style="text-align: right;">0.632</td>
+<td style="text-align: right;">0.908</td>
+<td style="text-align: right;">0.919</td>
+<td style="text-align: right;">0.833</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit marginal effects, univariate</td>
+<td style="text-align: right;">0.971</td>
+<td style="text-align: right;">0.931</td>
+<td style="text-align: right;">0.789</td>
+<td style="text-align: right;">0.644</td>
+<td style="text-align: right;">0.915</td>
+<td style="text-align: right;">0.914</td>
+<td style="text-align: right;">0.834</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit marginal effects, univariate (statsmodels)</td>
+<td style="text-align: right;">0.971</td>
+<td style="text-align: right;">0.931</td>
+<td style="text-align: right;">0.789</td>
+<td style="text-align: right;">0.644</td>
+<td style="text-align: right;">0.915</td>
+<td style="text-align: right;">0.914</td>
+<td style="text-align: right;">0.834</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit coefficients, joint</td>
+<td style="text-align: right;">0.998</td>
+<td style="text-align: right;">0.928</td>
+<td style="text-align: right;">0.782</td>
+<td style="text-align: right;">0.628</td>
+<td style="text-align: right;">0.909</td>
+<td style="text-align: right;">0.920</td>
+<td style="text-align: right;">0.834</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit coefficients, univariate (statsmodels)</td>
+<td style="text-align: right;">0.974</td>
+<td style="text-align: right;">0.932</td>
+<td style="text-align: right;">0.788</td>
+<td style="text-align: right;">0.640</td>
+<td style="text-align: right;">0.914</td>
+<td style="text-align: right;">0.916</td>
+<td style="text-align: right;">0.832</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit coefficients, univariate</td>
+<td style="text-align: right;">0.974</td>
+<td style="text-align: right;">0.932</td>
+<td style="text-align: right;">0.788</td>
+<td style="text-align: right;">0.639</td>
+<td style="text-align: right;">0.914</td>
+<td style="text-align: right;">0.917</td>
+<td style="text-align: right;">0.832</td>
+</tr>
+<tr>
+<td style="text-align: left;">OneHot</td>
+<td style="text-align: right;"><strong>0.999</strong></td>
+<td style="text-align: right;">0.933</td>
+<td style="text-align: right;"><strong>0.798</strong></td>
+<td style="text-align: right;">0.612</td>
+<td style="text-align: right;">0.910</td>
+<td style="text-align: right;">0.917</td>
+<td style="text-align: right;">0.822</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit marginal effects, joint (statsmodels)</td>
+<td style="text-align: right;">0.997</td>
+<td style="text-align: right;">0.929</td>
+<td style="text-align: right;">0.777</td>
+<td style="text-align: right;">0.623</td>
+<td style="text-align: right;">0.907</td>
+<td style="text-align: right;"><strong>0.923</strong></td>
+<td style="text-align: right;">0.835</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit marginal effects, joint</td>
+<td style="text-align: right;">0.997</td>
+<td style="text-align: right;">0.929</td>
+<td style="text-align: right;">0.776</td>
+<td style="text-align: right;">0.623</td>
+<td style="text-align: right;">0.907</td>
+<td style="text-align: right;">0.922</td>
+<td style="text-align: right;">0.835</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, joint</td>
+<td style="text-align: right;">0.998</td>
+<td style="text-align: right;">0.928</td>
+<td style="text-align: right;">0.789</td>
+<td style="text-align: right;">0.596</td>
+<td style="text-align: right;">0.915</td>
+<td style="text-align: right;">0.918</td>
+<td style="text-align: right;"><strong>0.838</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, joint (statsmodels)</td>
+<td style="text-align: right;">0.998</td>
+<td style="text-align: right;">0.928</td>
+<td style="text-align: right;">0.787</td>
+<td style="text-align: right;">0.598</td>
+<td style="text-align: right;">0.914</td>
+<td style="text-align: right;">0.918</td>
+<td style="text-align: right;">0.837</td>
+</tr>
+<tr>
+<td style="text-align: left;">MultiHot</td>
+<td style="text-align: right;"><strong>0.999</strong></td>
+<td style="text-align: right;"><strong>0.934</strong></td>
+<td style="text-align: right;"><strong>0.798</strong></td>
+<td style="text-align: right;">0.592</td>
+<td style="text-align: right;">0.906</td>
+<td style="text-align: right;">0.917</td>
+<td style="text-align: right;">0.822</td>
+</tr>
+<tr>
+<td style="text-align: left;">Sum</td>
+<td style="text-align: right;"><strong>0.999</strong></td>
+<td style="text-align: right;">0.931</td>
+<td style="text-align: right;">0.785</td>
+<td style="text-align: right;">0.611</td>
+<td style="text-align: right;">0.903</td>
+<td style="text-align: right;">0.913</td>
+<td style="text-align: right;">0.825</td>
+</tr>
+<tr>
+<td style="text-align: left;">Polynomial</td>
+<td style="text-align: right;"><strong>0.999</strong></td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">0.790</td>
+<td style="text-align: right;">0.598</td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">0.907</td>
+<td style="text-align: right;">0.823</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, univariate + uncertainty</td>
+<td style="text-align: right;">0.949</td>
+<td style="text-align: right;"><strong>0.934</strong></td>
+<td style="text-align: right;">0.780</td>
+<td style="text-align: right;">0.623</td>
+<td style="text-align: right;">0.916</td>
+<td style="text-align: right;">0.920</td>
+<td style="text-align: right;">0.834</td>
+</tr>
+<tr>
+<td style="text-align: left;">Count</td>
+<td style="text-align: right;">0.995</td>
+<td style="text-align: right;">0.930</td>
+<td style="text-align: right;">0.789</td>
+<td style="text-align: right;">0.567</td>
+<td style="text-align: right;">0.906</td>
+<td style="text-align: right;">0.917</td>
+<td style="text-align: right;">0.827</td>
+</tr>
+<tr>
+<td style="text-align: left;">Ordinal</td>
+<td style="text-align: right;">0.996</td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.788</td>
+<td style="text-align: right;">0.577</td>
+<td style="text-align: right;">0.897</td>
+<td style="text-align: right;">0.915</td>
+<td style="text-align: right;">0.827</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, joint + uncertainty</td>
+<td style="text-align: right;">0.966</td>
+<td style="text-align: right;">0.929</td>
+<td style="text-align: right;">0.776</td>
+<td style="text-align: right;">0.602</td>
+<td style="text-align: right;">0.900</td>
+<td style="text-align: right;">0.918</td>
+<td style="text-align: right;">0.836</td>
+</tr>
+<tr>
+<td style="text-align: left;">Helmert</td>
+<td style="text-align: right;">0.996</td>
+<td style="text-align: right;">0.927</td>
+<td style="text-align: right;">0.792</td>
+<td style="text-align: right;">0.570</td>
+<td style="text-align: right;">0.896</td>
+<td style="text-align: right;">0.915</td>
+<td style="text-align: right;">0.824</td>
+</tr>
+<tr>
+<td style="text-align: left;">Gray</td>
+<td style="text-align: right;">0.988</td>
+<td style="text-align: right;"><strong>0.934</strong></td>
+<td style="text-align: right;">0.781</td>
+<td style="text-align: right;">0.569</td>
+<td style="text-align: right;">0.899</td>
+<td style="text-align: right;">0.915</td>
+<td style="text-align: right;">0.823</td>
+</tr>
+<tr>
+<td style="text-align: left;">RankHot</td>
+<td style="text-align: right;">0.985</td>
+<td style="text-align: right;">0.930</td>
+<td style="text-align: right;">0.797</td>
+<td style="text-align: right;">0.563</td>
+<td style="text-align: right;">0.889</td>
+<td style="text-align: right;">0.912</td>
+<td style="text-align: right;">0.822</td>
+</tr>
+<tr>
+<td style="text-align: left;">BackwardDifference</td>
+<td style="text-align: right;">0.994</td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">0.773</td>
+<td style="text-align: right;">0.566</td>
+<td style="text-align: right;">0.889</td>
+<td style="text-align: right;">0.917</td>
+<td style="text-align: right;">0.826</td>
+</tr>
+<tr>
+<td style="text-align: left;">BaseN</td>
+<td style="text-align: right;">0.998</td>
+<td style="text-align: right;">0.928</td>
+<td style="text-align: right;">0.776</td>
+<td style="text-align: right;">0.562</td>
+<td style="text-align: right;">0.887</td>
+<td style="text-align: right;">0.913</td>
+<td style="text-align: right;">0.822</td>
+</tr>
+<tr>
+<td style="text-align: left;">Binary</td>
+<td style="text-align: right;">0.998</td>
+<td style="text-align: right;">0.928</td>
+<td style="text-align: right;">0.776</td>
+<td style="text-align: right;">0.562</td>
+<td style="text-align: right;">0.887</td>
+<td style="text-align: right;">0.913</td>
+<td style="text-align: right;">0.822</td>
+</tr>
+<tr>
+<td style="text-align: left;">Hashing</td>
+<td style="text-align: right;">0.998</td>
+<td style="text-align: right;">0.900</td>
+<td style="text-align: right;">0.741</td>
+<td style="text-align: right;">0.562</td>
+<td style="text-align: right;">0.766</td>
+<td style="text-align: right;">0.825</td>
+<td style="text-align: right;">0.812</td>
+</tr>
+<tr>
+<td style="text-align: left;">Summary</td>
+<td style="text-align: right;">0.654</td>
+<td style="text-align: right;">0.929</td>
+<td style="text-align: right;">0.780</td>
+<td style="text-align: right;">0.513</td>
+<td style="text-align: right;"><strong>0.930</strong></td>
+<td style="text-align: right;">0.916</td>
+<td style="text-align: right;">0.823</td>
+</tr>
+<tr>
+<td style="text-align: left;">CatBoost</td>
+<td style="text-align: right;">0.413</td>
+<td style="text-align: right;">0.930</td>
+<td style="text-align: right;">0.768</td>
+<td style="text-align: right;">0.631</td>
+<td style="text-align: right;">0.910</td>
+<td style="text-align: right;">0.919</td>
+<td style="text-align: right;">0.832</td>
+</tr>
+<tr>
+<td style="text-align: left;">Quantile</td>
+<td style="text-align: right;">0.671</td>
+<td style="text-align: right;">0.928</td>
+<td style="text-align: right;">0.704</td>
+<td style="text-align: right;">0.608</td>
+<td style="text-align: right;">0.900</td>
+<td style="text-align: right;">0.804</td>
+<td style="text-align: right;">0.777</td>
+</tr>
+<tr>
+<td style="text-align: left;">LeaveOneOut</td>
+<td style="text-align: right;">0.614</td>
+<td style="text-align: right;">0.790</td>
+<td style="text-align: right;">0.546</td>
+<td style="text-align: right;">0.533</td>
+<td style="text-align: right;">0.800</td>
+<td style="text-align: right;">0.853</td>
+<td style="text-align: right;">0.496</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Larger datasets</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Encoder</th>
+<th style="text-align: right;">speed-dating</th>
+<th style="text-align: right;">adult</th>
+<th style="text-align: right;">bank-marketing</th>
+<th style="text-align: right;">amazon</th>
+<th style="text-align: right;">kick</th>
+<th style="text-align: right;">kdd-upselling</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Logit log odds, joint (statsmodels)</td>
+<td style="text-align: right;">0.856</td>
+<td style="text-align: right;"><strong>0.913</strong></td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit coefficients, joint (statsmodels)</td>
+<td style="text-align: right;">0.856</td>
+<td style="text-align: right;">0.909</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit marginal effects, joint (statsmodels)</td>
+<td style="text-align: right;">0.857</td>
+<td style="text-align: right;">0.909</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">MultiHot</td>
+<td style="text-align: right;"><strong>0.860</strong></td>
+<td style="text-align: right;">0.901</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">Sum</td>
+<td style="text-align: right;">0.859</td>
+<td style="text-align: right;">0.901</td>
+<td style="text-align: right;"><strong>0.926</strong></td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">OneHot</td>
+<td style="text-align: right;">0.859</td>
+<td style="text-align: right;">0.900</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">Helmert</td>
+<td style="text-align: right;">0.858</td>
+<td style="text-align: right;">0.898</td>
+<td style="text-align: right;"><strong>0.926</strong></td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">BackwardDifference</td>
+<td style="text-align: right;">0.854</td>
+<td style="text-align: right;">0.896</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">RankHot</td>
+<td style="text-align: right;">0.856</td>
+<td style="text-align: right;">0.895</td>
+<td style="text-align: right;">0.923</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">Polynomial</td>
+<td style="text-align: right;">0.849</td>
+<td style="text-align: right;">0.891</td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, univariate (statsmodels)</td>
+<td style="text-align: right;">0.857</td>
+<td style="text-align: right;">0.912</td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">0.741</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit coefficients, univariate (statsmodels)</td>
+<td style="text-align: right;">0.858</td>
+<td style="text-align: right;">0.909</td>
+<td style="text-align: right;">0.923</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">0.740</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit marginal effects, univariate (statsmodels)</td>
+<td style="text-align: right;">0.857</td>
+<td style="text-align: right;">0.909</td>
+<td style="text-align: right;">0.923</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">0.738</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">GLMM</td>
+<td style="text-align: right;">0.858</td>
+<td style="text-align: right;">0.906</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">0.737</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, joint + uncertainty</td>
+<td style="text-align: right;">0.851</td>
+<td style="text-align: right;">0.911</td>
+<td style="text-align: right;">0.922</td>
+<td style="text-align: right;">0.820</td>
+<td style="text-align: right;"><strong>0.745</strong></td>
+<td style="text-align: right;"><strong>0.829</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Gray</td>
+<td style="text-align: right;"><strong>0.860</strong></td>
+<td style="text-align: right;">0.902</td>
+<td style="text-align: right;"><strong>0.926</strong></td>
+<td style="text-align: right;"><strong>0.829</strong></td>
+<td style="text-align: right;">0.743</td>
+<td style="text-align: right;">0.811</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, univariate + uncertainty</td>
+<td style="text-align: right;">0.854</td>
+<td style="text-align: right;">0.911</td>
+<td style="text-align: right;">0.921</td>
+<td style="text-align: right;">0.820</td>
+<td style="text-align: right;">0.743</td>
+<td style="text-align: right;">0.821</td>
+</tr>
+<tr>
+<td style="text-align: left;">sklearn Target</td>
+<td style="text-align: right;">0.858</td>
+<td style="text-align: right;"><strong>0.913</strong></td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">0.812</td>
+<td style="text-align: right;">0.741</td>
+<td style="text-align: right;">0.814</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit coefficients, joint</td>
+<td style="text-align: right;">0.858</td>
+<td style="text-align: right;">0.909</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.811</td>
+<td style="text-align: right;">0.742</td>
+<td style="text-align: right;">0.813</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, univariate</td>
+<td style="text-align: right;">0.857</td>
+<td style="text-align: right;">0.912</td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">0.809</td>
+<td style="text-align: right;">0.739</td>
+<td style="text-align: right;">0.815</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit log odds, joint</td>
+<td style="text-align: right;">0.856</td>
+<td style="text-align: right;"><strong>0.913</strong></td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">0.806</td>
+<td style="text-align: right;">0.744</td>
+<td style="text-align: right;">0.812</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit marginal effects, joint</td>
+<td style="text-align: right;">0.855</td>
+<td style="text-align: right;">0.909</td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">0.813</td>
+<td style="text-align: right;"><strong>0.745</strong></td>
+<td style="text-align: right;">0.809</td>
+</tr>
+<tr>
+<td style="text-align: left;">Count</td>
+<td style="text-align: right;">0.855</td>
+<td style="text-align: right;">0.903</td>
+<td style="text-align: right;"><strong>0.926</strong></td>
+<td style="text-align: right;">0.815</td>
+<td style="text-align: right;">0.741</td>
+<td style="text-align: right;">0.806</td>
+</tr>
+<tr>
+<td style="text-align: left;">BaseN</td>
+<td style="text-align: right;">0.856</td>
+<td style="text-align: right;">0.901</td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">0.818</td>
+<td style="text-align: right;">0.736</td>
+<td style="text-align: right;">0.812</td>
+</tr>
+<tr>
+<td style="text-align: left;">Binary</td>
+<td style="text-align: right;">0.856</td>
+<td style="text-align: right;">0.901</td>
+<td style="text-align: right;">0.924</td>
+<td style="text-align: right;">0.818</td>
+<td style="text-align: right;">0.736</td>
+<td style="text-align: right;">0.812</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit coefficients, univariate</td>
+<td style="text-align: right;">0.858</td>
+<td style="text-align: right;">0.909</td>
+<td style="text-align: right;">0.923</td>
+<td style="text-align: right;">0.808</td>
+<td style="text-align: right;">0.740</td>
+<td style="text-align: right;">0.808</td>
+</tr>
+<tr>
+<td style="text-align: left;">Ordinal</td>
+<td style="text-align: right;"><strong>0.860</strong></td>
+<td style="text-align: right;">0.904</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.796</td>
+<td style="text-align: right;">0.741</td>
+<td style="text-align: right;">0.813</td>
+</tr>
+<tr>
+<td style="text-align: left;">Logit marginal effects, univariate</td>
+<td style="text-align: right;">0.857</td>
+<td style="text-align: right;">0.909</td>
+<td style="text-align: right;">0.923</td>
+<td style="text-align: right;">0.803</td>
+<td style="text-align: right;">0.739</td>
+<td style="text-align: right;">0.805</td>
+</tr>
+<tr>
+<td style="text-align: left;">CatBoost</td>
+<td style="text-align: right;">0.852</td>
+<td style="text-align: right;">0.910</td>
+<td style="text-align: right;">0.919</td>
+<td style="text-align: right;">0.803</td>
+<td style="text-align: right;">0.736</td>
+<td style="text-align: right;">0.814</td>
+</tr>
+<tr>
+<td style="text-align: left;">WOE</td>
+<td style="text-align: right;">0.858</td>
+<td style="text-align: right;">0.905</td>
+<td style="text-align: right;">0.925</td>
+<td style="text-align: right;">0.801</td>
+<td style="text-align: right;">0.737</td>
+<td style="text-align: right;">0.773</td>
+</tr>
+<tr>
+<td style="text-align: left;">Target</td>
+<td style="text-align: right;">0.857</td>
+<td style="text-align: right;">0.906</td>
+<td style="text-align: right;"><strong>0.926</strong></td>
+<td style="text-align: right;">0.780</td>
+<td style="text-align: right;">0.733</td>
+<td style="text-align: right;">0.734</td>
+</tr>
+<tr>
+<td style="text-align: left;">CountTarget</td>
+<td style="text-align: right;">0.857</td>
+<td style="text-align: right;">0.906</td>
+<td style="text-align: right;"><strong>0.926</strong></td>
+<td style="text-align: right;">0.780</td>
+<td style="text-align: right;">0.733</td>
+<td style="text-align: right;">0.733</td>
+</tr>
+<tr>
+<td style="text-align: left;">MEstimate</td>
+<td style="text-align: right;">0.856</td>
+<td style="text-align: right;">0.906</td>
+<td style="text-align: right;"><strong>0.926</strong></td>
+<td style="text-align: right;">0.762</td>
+<td style="text-align: right;">0.732</td>
+<td style="text-align: right;">0.727</td>
+</tr>
+<tr>
+<td style="text-align: left;">JamesStein</td>
+<td style="text-align: right;">0.856</td>
+<td style="text-align: right;">0.906</td>
+<td style="text-align: right;"><strong>0.926</strong></td>
+<td style="text-align: right;">0.747</td>
+<td style="text-align: right;">0.734</td>
+<td style="text-align: right;">0.728</td>
+</tr>
+<tr>
+<td style="text-align: left;">Summary</td>
+<td style="text-align: right;">0.848</td>
+<td style="text-align: right;">0.903</td>
+<td style="text-align: right;">0.894</td>
+<td style="text-align: right;">0.700</td>
+<td style="text-align: right;">0.728</td>
+<td style="text-align: right;">0.713</td>
+</tr>
+<tr>
+<td style="text-align: left;">Hashing</td>
+<td style="text-align: right;">0.848</td>
+<td style="text-align: right;">0.893</td>
+<td style="text-align: right;">0.904</td>
+<td style="text-align: right;">0.601</td>
+<td style="text-align: right;">0.701</td>
+<td style="text-align: right;">0.798</td>
+</tr>
+<tr>
+<td style="text-align: left;">Quantile</td>
+<td style="text-align: right;">0.851</td>
+<td style="text-align: right;">0.822</td>
+<td style="text-align: right;">0.879</td>
+<td style="text-align: right;">0.619</td>
+<td style="text-align: right;">0.731</td>
+<td style="text-align: right;">0.737</td>
+</tr>
+<tr>
+<td style="text-align: left;">LeaveOneOut</td>
+<td style="text-align: right;">0.500</td>
+<td style="text-align: right;">0.637</td>
+<td style="text-align: right;">0.519</td>
+<td style="text-align: right;">0.643</td>
+<td style="text-align: right;">0.613</td>
+<td style="text-align: right;">0.504</td>
+</tr>
+</tbody>
+</table>
+</details>
+<h3 id="skipped-runs">Skipped runs<a class="headerlink" href="#skipped-runs" title="Permanent link">&para;</a></h3>
+<details class="info">
+<summary>Encoders that were skipped or failed</summary>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Dataset</th>
+<th style="text-align: left;">Encoder</th>
+<th style="text-align: left;">Status</th>
+<th style="text-align: left;">Message</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">speed-dating</td>
+<td style="text-align: left;">Polynomial</td>
+<td style="text-align: left;">error</td>
+<td style="text-align: left;">ValueError: window shape cannot be larger than input array shape</td>
+</tr>
+<tr>
+<td style="text-align: left;">amazon</td>
+<td style="text-align: left;">BackwardDifference</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">13,059 columns (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">amazon</td>
+<td style="text-align: left;">GLMM</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">5,801 dummies in a dense model (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">amazon</td>
+<td style="text-align: left;">Helmert</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">13,059 columns (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">amazon</td>
+<td style="text-align: left;">Logit coefficients, joint (statsmodels)</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">13,059 dummies in a dense model (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">amazon</td>
+<td style="text-align: left;">Logit coefficients, univariate (statsmodels)</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">5,801 dummies in a dense model (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">amazon</td>
+<td style="text-align: left;">Logit log odds, joint (statsmodels)</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">13,059 dummies in a dense model (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">amazon</td>
+<td style="text-align: left;">Logit log odds, univariate (statsmodels)</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">5,801 dummies in a dense model (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">amazon</td>
+<td style="text-align: left;">Logit marginal effects, joint (statsmodels)</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">13,059 dummies in a dense model (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">amazon</td>
+<td style="text-align: left;">Logit marginal effects, univariate (statsmodels)</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">5,801 dummies in a dense model (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">amazon</td>
+<td style="text-align: left;">MultiHot</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">13,059 columns (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">amazon</td>
+<td style="text-align: left;">OneHot</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">13,059 columns (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">amazon</td>
+<td style="text-align: left;">Polynomial</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">13,059 columns (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">amazon</td>
+<td style="text-align: left;">RankHot</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">13,059 columns (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">amazon</td>
+<td style="text-align: left;">Sum</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">13,059 columns (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">kick</td>
+<td style="text-align: left;">BackwardDifference</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">1,932 columns (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">kick</td>
+<td style="text-align: left;">Helmert</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">1,932 columns (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">kick</td>
+<td style="text-align: left;">Logit coefficients, joint (statsmodels)</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">1,932 dummies in a dense model (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">kick</td>
+<td style="text-align: left;">Logit log odds, joint (statsmodels)</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">1,932 dummies in a dense model (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">kick</td>
+<td style="text-align: left;">Logit marginal effects, joint (statsmodels)</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">1,932 dummies in a dense model (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">kick</td>
+<td style="text-align: left;">MultiHot</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">1,932 columns (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">kick</td>
+<td style="text-align: left;">OneHot</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">1,932 columns (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">kick</td>
+<td style="text-align: left;">Polynomial</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">1,932 columns (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">kick</td>
+<td style="text-align: left;">RankHot</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">1,932 columns (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">kick</td>
+<td style="text-align: left;">Sum</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">1,932 columns (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">kdd-upselling</td>
+<td style="text-align: left;">BackwardDifference</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">42,348 columns (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">kdd-upselling</td>
+<td style="text-align: left;">GLMM</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">8,348 dummies in a dense model (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">kdd-upselling</td>
+<td style="text-align: left;">Helmert</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">42,348 columns (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">kdd-upselling</td>
+<td style="text-align: left;">Logit coefficients, joint (statsmodels)</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">42,348 dummies in a dense model (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">kdd-upselling</td>
+<td style="text-align: left;">Logit coefficients, univariate (statsmodels)</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">8,348 dummies in a dense model (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">kdd-upselling</td>
+<td style="text-align: left;">Logit log odds, joint (statsmodels)</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">42,348 dummies in a dense model (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">kdd-upselling</td>
+<td style="text-align: left;">Logit log odds, univariate (statsmodels)</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">8,348 dummies in a dense model (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">kdd-upselling</td>
+<td style="text-align: left;">Logit marginal effects, joint (statsmodels)</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">42,348 dummies in a dense model (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">kdd-upselling</td>
+<td style="text-align: left;">Logit marginal effects, univariate (statsmodels)</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">8,348 dummies in a dense model (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">kdd-upselling</td>
+<td style="text-align: left;">MultiHot</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">42,348 columns (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">kdd-upselling</td>
+<td style="text-align: left;">OneHot</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">42,348 columns (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">kdd-upselling</td>
+<td style="text-align: left;">Polynomial</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">42,348 columns (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">kdd-upselling</td>
+<td style="text-align: left;">RankHot</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">42,348 columns (limit 1,000)</td>
+</tr>
+<tr>
+<td style="text-align: left;">kdd-upselling</td>
+<td style="text-align: left;">Sum</td>
+<td style="text-align: left;">skipped</td>
+<td style="text-align: left;">42,348 columns (limit 1,000)</td>
+</tr>
+</tbody>
+</table>
+</details>
+<!-- benchmark results end -->
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+  
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+        
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../recipes/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Recipes">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Recipes
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../reference/LogitEncoder/" class="md-footer__link md-footer__link--next" aria-label="Next: LogitEncoder">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                LogitEncoder
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright, 2026 Corey Rayburn Yung
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/WithPrecedent" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://pypi.org/project/logit-encode/" target="_blank" rel="noopener" title="pypi.org" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.8 200.5c-7.7-30.9-22.3-54.2-53.4-54.2h-40.1v47.4c0 36.8-31.2 67.8-66.8 67.8H172.7c-29.2 0-53.4 25-53.4 54.3v101.8c0 29 25.2 46 53.4 54.3 33.8 9.9 66.3 11.7 106.8 0 26.9-7.8 53.4-23.5 53.4-54.3v-40.7H226.2v-13.6h160.2c31.1 0 42.6-21.7 53.4-54.2 11.2-33.5 10.7-65.7 0-108.6M286.2 444.7a20.4 20.4 0 1 1 0-40.7 20.4 20.4 0 1 1 0 40.7M167.8 248.1h106.8c29.7 0 53.4-24.5 53.4-54.3V91.9c0-29-24.4-50.7-53.4-55.6-35.8-5.9-74.7-5.6-106.8.1-45.2 8-53.4 24.7-53.4 55.6v40.7h106.9v13.6h-147c-31.1 0-58.3 18.7-66.8 54.2-9.8 40.7-10.2 66.1 0 108.6 7.6 31.6 25.7 54.2 56.8 54.2H101v-48.8c0-35.3 30.5-66.4 66.8-66.4m-6.6-183.4a20.4 20.4 0 1 1 0 40.8 20.4 20.4 0 1 1 0-40.8"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["announce.dismiss", "content.action.edit", "content.action.view", "content.code.annotate", "content.code.copy", "content.tabs.link", "content.tooltips", "navigation.footer", "navigation.indexes", "navigation.path", "navigation.sections", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.tracking", "search.highlight", "search.suggest", "toc.follow"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../assets/_markdown_exec_pyodide.js"></script>
+      
+    
+  </body>
+</html>

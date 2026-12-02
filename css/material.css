@@ -1,0 +1,17 @@
+/* More space at the bottom of the page. */
+.md-main__inner {
+  margin-bottom: 1.5rem;
+}
+
+/* Gives the first column of tables (such as encoder names) room, so that
+   names wrap only between words. */
+.md-typeset table:not([class]) td:first-child {
+  min-width: 13em;
+}
+
+/* Tighter table cells, so that wide tables (such as the benchmark results)
+   fit on the page without scrolling sideways. */
+.md-typeset table:not([class]) th,
+.md-typeset table:not([class]) td {
+  padding: 0.6em 0.8em;
+}
